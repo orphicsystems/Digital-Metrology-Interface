@@ -1,4 +1,4 @@
-# Notation GaugeLink
+# Notations GaugeLink
 
 **Keep the instrument, connect the measurement.**
 
