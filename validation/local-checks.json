@@ -1,0 +1,38 @@
+{
+  "schema": "gaugelink.local-checks.v1",
+  "date": "2026-10-05",
+  "python": "3.12.14",
+  "core_runtime_dependencies": [],
+  "test_runner": "python -m unittest discover -s tests -v",
+  "scope": "passive acquisition, retained evidence, installed-package behavior, public NET artifact ingress",
+  "physical_qualification": "not_performed",
+  "hardware_connected": false,
+  "net_api_reference": {
+    "repository": "atomtrapping/Notations-Engineering-Terminal",
+    "commit": "bbbfd9b01c1f398ff4513330c8d858d2fbb0a241",
+    "pull_request": 200,
+    "wheel_sha256": "6cb539b90a25432eb2014da87b14cd1a10cdd506cc9653e13f7cdfff77e89a27",
+    "source_verification": "475 ciw package files byte-compared against the published commit by NET integration task"
+  },
+  "limitations": [
+    "Hosted GitHub Actions status must be checked for the published head separately",
+    "NET API reference is on an unmerged draft PR",
+    "No manufacturer protocol, live device acquisition, calibration authentication, or inspection release",
+    "Dashplate UI and public shared Link SDK consumption are follow-on work"
+  ],
+  "core_only": {
+    "passed": 32,
+    "skipped_optional_net_tests": 2,
+    "failed": 0,
+    "installed_wheel": true
+  },
+  "with_installed_net": {
+    "passed": 33,
+    "skipped_core_only_missing_dependency_test": 1,
+    "failed": 0,
+    "installed_wheel": true
+  },
+  "compileall": "passed",
+  "installed_cli_demo": "passed outside source checkout; repeated capture idempotent; verify passed",
+  "installed_cli_net_export": "passed; ciw.data-source.v1 artifact payload recovered and validated"
+}

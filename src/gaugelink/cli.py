@@ -1,0 +1,112 @@
+"""Local CLI. No network, live serial connection, or equipment commands."""
+from __future__ import annotations
+
+import argparse
+from importlib.resources import files
+import json
+import os
+from pathlib import Path
+import sqlite3
+import sys
+import tempfile
+
+from .contracts import MAX_BYTES, Refusal, canonical
+from .journal import Journal
+
+
+def read_bounded(path: str | Path) -> bytes:
+    with Path(path).open("rb") as stream:
+        raw = stream.read(MAX_BYTES + 1)
+    if not 0 < len(raw) <= MAX_BYTES:
+        raise Refusal("Input file must contain 1..1048576 bytes")
+    return raw
+
+
+def write_new(path: str | Path, raw: bytes) -> None:
+    """Publish a complete file without overwriting an existing destination."""
+    path = Path(path)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".gaugelink-", delete=False) as stream:
+            temporary = Path(stream.name)
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        # Atomic no-clobber publication on a local filesystem.
+        os.link(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def emit(value: dict) -> None:
+    print(json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False))
+
+
+def summary(manifest: dict, created: bool) -> dict:
+    return {"capture_id": manifest["capture_id"], "created": created,
+            "measurements": len(manifest["measurements"]), "connection": manifest["connection"],
+            "data": manifest["data"], "qualification": manifest["qualification"]}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="gaugelink", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    demo = commands.add_parser("demo", help="Capture packaged, explicitly simulated readings")
+    demo.add_argument("--journal", required=True)
+    capture = commands.add_parser("capture", help="Passively import a recording file")
+    capture.add_argument("input")
+    capture.add_argument("--context", required=True)
+    capture.add_argument("--adapter", choices=["jsonl", "serial-replay"], default="jsonl")
+    capture.add_argument("--journal", required=True)
+    commands.add_parser("adapters", help="List concrete passive adapter contracts")
+    for name in ("list", "verify"):
+        item = commands.add_parser(name)
+        item.add_argument("--journal", required=True)
+    for name in ("show", "replay", "export"):
+        item = commands.add_parser(name)
+        item.add_argument("capture_id")
+        item.add_argument("--journal", required=True)
+        if name == "export":
+            item.add_argument("--output", required=True)
+            item.add_argument("--net-dataset", help="Use optional installed NET to emit a native data-source artifact")
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "adapters":
+            from .adapters import ADAPTERS
+            emit({"adapters": [{"id": adapter.adapter_id, "media_type": adapter.media_type,
+                                "live_device_access": False} for adapter in ADAPTERS.values()]})
+            return 0
+        with Journal(args.journal, create=args.command in {"demo", "capture"}) as journal:
+            if args.command == "demo":
+                fixtures = files("gaugelink").joinpath("fixtures")
+                result, created = journal.capture(fixtures.joinpath("readings.jsonl").read_bytes(),
+                                                  fixtures.joinpath("context.json").read_bytes(), "gaugelink.jsonl.v1")
+                emit(summary(result, created))
+            elif args.command == "capture":
+                adapter_id = "gaugelink.jsonl.v1" if args.adapter == "jsonl" else "gaugelink.serial-replay.v1"
+                result, created = journal.capture(read_bounded(args.input), read_bounded(args.context), adapter_id)
+                emit(summary(result, created))
+            elif args.command == "list":
+                emit({"captures": [summary(journal.load(key)["manifest"], False) for key in journal.ids()]})
+            elif args.command == "verify":
+                emit({"verified": [journal.replay(key) for key in journal.ids()]})
+            elif args.command == "replay":
+                emit(journal.replay(args.capture_id))
+            elif args.command == "show":
+                emit(journal.load(args.capture_id)["manifest"])
+            elif args.command == "export":
+                value = journal.load(args.capture_id)
+                if args.net_dataset:
+                    from .net_bridge import export_net
+                    value = export_net(value, dataset_id=args.net_dataset)
+                write_new(args.output, canonical(value) + b"\n")
+                emit({"output": str(args.output), "schema": value["schema"], "qualification": "not_performed"})
+        return 0
+    except (Refusal, OSError, sqlite3.Error) as exc:
+        print(f"gaugelink: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
