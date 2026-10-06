@@ -1,4 +1,4 @@
-"""Local CLI. No network, live serial connection, or equipment commands."""
+"""Local core CLI, with explicit station dispatch for optional NET serial acquisition."""
 from __future__ import annotations
 
 import argparse
@@ -50,8 +50,13 @@ def summary(manifest: dict, created: bool) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
+    selected = list(sys.argv[1:] if argv is None else argv)
+    if selected and selected[0] == "station":
+        from .station import main as station_main
+        return station_main(selected[1:])
     parser = argparse.ArgumentParser(prog="gaugelink", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("station", help="Optional NET-backed force-gauge acquisition and Dashplate")
     demo = commands.add_parser("demo", help="Capture packaged, explicitly simulated readings")
     demo.add_argument("--journal", required=True)
     capture = commands.add_parser("capture", help="Passively import a recording file")
