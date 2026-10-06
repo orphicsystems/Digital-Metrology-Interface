@@ -1,0 +1,72 @@
+name: GaugeLink shared-Link SBC application
+on:
+  pull_request:
+    paths:
+      - 'src/gaugelink/link_sdk.py'
+      - 'tests/test_link_sdk.py'
+      - 'pyproject.toml'
+      - '.github/workflows/link-sbc-sdk.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: atomtrapping/Notations-Engineering-Terminal
+          ref: 99137e0ddea057eacb9e0c934d9f249d277f432e
+          path: net
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install 'setuptools>=77' wheel './net[dev,legibility]'
+      - run: python -m pip wheel --no-deps --no-build-isolation ./product --wheel-dir dist
+      - name: Install the private product wheel
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --no-deps dist/notations_gaugelink-*.whl
+      - name: Installed shared-Link consumer and real PTY
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gaugelink-sdk"
+          cp product/tests/test_link_sdk.py "$RUNNER_TEMP/gaugelink-sdk/"
+          cd "$RUNNER_TEMP/gaugelink-sdk"
+          unset PYTHONPATH PYTHONHOME PYTEST_ADDOPTS PYTEST_PLUGINS || true
+          export PYTHONNOUSERSITE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
+          python -I - <<'PY'
+          from pathlib import Path
+          import sys, hashlib
+          import gaugelink.link_sdk, ciw.link_study
+          root = Path(sys.prefix).resolve()
+          for module in (gaugelink.link_sdk, ciw.link_study):
+              path = Path(module.__file__).resolve()
+              assert path.is_relative_to(root), str(path)
+              print(module.__name__, str(path), hashlib.sha256(path.read_bytes()).hexdigest())
+          PY
+          python -I -m pytest -q -o pythonpath= test_link_sdk.py --junitxml=sdk.xml
+          python -I - <<'PY'
+          import xml.etree.ElementTree as ET
+          cases = ET.parse('sdk.xml').findall('.//testcase')
+          assert len(cases) == 15, len(cases)
+          assert all(x.find('skipped') is None and x.find('failure') is None and x.find('error') is None for x in cases)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-gaugelink-sdk-${{ matrix.python }}
+          path: ${{ runner.temp }}/gaugelink-sdk/sdk.xml
+          retention-days: 14
