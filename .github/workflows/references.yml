@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: atomtrapping/Notations-Engineering-Terminal
-          ref: 5a73b69e386808c29ccf4b5730ae876cd3c8e3b8
+          ref: 28644a197f82ca1c5169fd210516a2c9e8aa6dab
           token: ${{ secrets.GAUGELINK_NET_READ_TOKEN }}
           persist-credentials: false
           path: net
