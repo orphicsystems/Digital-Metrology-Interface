@@ -1,4 +1,4 @@
-# GaugeLink Station — Configuration 001
+# GaugeLink Station â€” Configuration 001
 
 GaugeLink Station connects the existing private SDK acquisition and NET pinwheel
 analysis into one finite-run application. It writes a native Dashplate and a
@@ -59,7 +59,8 @@ python -m gaugelink station prepare \
 
 python -m gaugelink station run \
   configuration-001/profile.json configuration-001/analysis.json /dev/ttyUSB0 \
-  --duration 10 --allow-read --output-dir investigation-001
+  --duration 10 --max-bytes 8192 --max-chunks 64 --max-records 32 \
+  --idle-timeout 2 --allow-read --output-dir investigation-001
 ```
 
 The numbers above are software examples, not acceptance limits for a customer part.
@@ -77,6 +78,28 @@ acquisition is added. A real command is provided but was not executed against ac
 hardware in this increment. PTY acceptance is confined to the explicit synthetic API
 and demonstrator, not exposed by the physical `run` command.
 
+## Selected acquisition bounds
+
+The station API and CLI forward the same controls to the shared Link receiver.
+Defaults are duration 10 s, 8192 bytes, 64 chunks, 32 CRLF delimiters and no idle
+timeout. Accepted bounds are duration (0, 3600] s, 1..8192 bytes, 1..128 chunks,
+1..32 delimiters and an optional idle timeout in (0, 3600] s. The first reached
+bound ends reception. A delimiter is not proof of a valid reading, and a chunk
+limit can stop in the middle of a record. Every received byte remains retained.
+
+The Python API also accepts a host-owned boolean cancellation callback through
+**cancelled**. The callback is never serialized or loaded from retained data.
+Ctrl-C while the receiver is polling or reading retains the committed prefix.
+The receiver polls at up to 0.1 s intervals; storage, scheduling and cleanup time
+are additional, so these settings do not establish a hard real-time deadline.
+
+New station requests retain the selected controls in an additive **acquisition**
+field. Inspection and recovery compare them with the original receiver receipt.
+A recomputed file inventory cannot hide contradictory limits or record counts
+in an empty capture. Old requests without this field remain readable, preserving
+their original identities; missing historical settings are not manufactured.
+The underlying request/capture schemas and numerical operations remain unchanged.
+
 ## Outcomes and retained files
 
 `COMPLETE` means the requested software analysis completed. It does not mean the
@@ -88,10 +111,17 @@ remains null. A nominal outside-limit result is not an automatic part release or
 rejection.
 
 `NO_DATA` retains the request, profile, journal and empty receipt without inventing
-a capture. `ANALYSIS_INCOMPLETE` retains native refused operations. `ANALYSIS_ERROR`
-retains the original capture and a bounded error record; a malformed suffix cannot
-silently produce an analysis from only the surviving prefix. Non-complete outcomes
-exit with status 2; successful preparation, complete inspection and export exit 0.
+a capture. `ANALYSIS_INCOMPLETE` retains native refused operations, including a
+malformed or interrupted scalar stream. `ANALYSIS_ERROR` retains the original
+capture and a bounded error record for failures outside that native operation;
+a malformed suffix cannot silently produce an analysis from only the surviving prefix. Non-complete outcomes
+exit with status 2. Inspection also derives `transport_health` from the original
+receipt: disconnect/read error or failed terminal restoration is `FAULT`; idle
+timeout/cancellation is `INTERRUPTED`; an ordinary selected bound is `BOUNDED_STOP`.
+FAULT/INTERRUPTED exit 2 even when native analysis is COMPLETE. Sample completeness
+remains unestablished in every case. Successful preparation/export and complete
+analysis with a bounded stop exit 0. This derived view does not rewrite old summaries
+or trigger automatic retry/reacquisition.
 
 ```text
 station-request.json       Application occurrence; exact input references
@@ -174,3 +204,9 @@ candidate, not a published package release or full-monorepo regression. The buil
 report identifies it by SHA256 and local source identity. Actual gauge/interface/SBC,
 calibration and uncertainty, hardware timing, electrical design and safety/EMC testing
 remain physical engineering work; they are not inferred from software success.
+
+The [7 October acquisition increment](ACQUISITION_INCREMENT.md) adds selected
+receive bounds and retains malformed decoding as a native NCP refusal. Its
+portable installed demonstration uses an explicitly labelled OS seam because
+the available Windows host cannot run the Linux PTY backend. It does not
+supersede the separate Linux PTY qualification requirement above.

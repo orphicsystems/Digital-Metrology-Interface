@@ -1,8 +1,8 @@
-# Notation GaugeLink
+# GaugeLink
 
 **Keep the instrument, connect the measurement.**
 
-A retrofit measurement interface that connects existing gauges and instruments to part, process, calibration, and inspection records.
+One configurable observational Link product for metrology, field evidence, machine observations and thermal/environmental evidence, using the existing shared Link runtime and NCP.
 
 GaugeLink is an industrial tooling and instrumentation product family. Its purpose is to make complex work repeatable, measurable, and scalable while preserving the instruments that already work. Quality control is the first application: a measurement should arrive with enough context to understand where it came from, what it describes, and which decisions it can support.
 
@@ -13,13 +13,32 @@ The architecture is instrument-neutral. Calipers, torque tools, balances, indica
 | Product | Intended role | Current status |
 | --- | --- | --- |
 | **GaugeLink One** | Initial handheld and desktop bridge | Software capture foundation; hardware unqualified |
-| **GaugeLink Station** | Bench interface | Planned |
+| **GaugeLink Station** | Bench interface | Bounded software acquisition and NCP demonstration; hardware unqualified |
 | **GaugeLink Mobile** | Shop-floor interface | Planned |
 | **GaugeLink Hub** | Multi-instrument interface | Planned |
 | **Dashplate** | Operator-facing interface | Planned; CLI available today |
 | **NET** | Evidence, computation, provenance, and workflow | Optional public-API evidence export implemented |
 
-GaugeLink belongs to the broader Notation Link family alongside MachineLink, ThermalLink, and FieldLink. The shared direction is one evidence interface with domain-specific acquisition and context. GaugeLink's implementation and instrument profiles remain in this private repository.
+GaugeLink now unifies the original GaugeLink, FieldLink, MachineLink and ThermalLink/ThermoLink roles as **four profiles of one product**. One, Station, Mobile and Hub are form factors, not separate runtimes. The metrology profile is the implemented starting point; field, machine and thermal adapters remain planned. See [the unified architecture](docs/UNIFIED_LINK.md).
+
+The shared Link runtime owns acquisition/retention mechanics. NCP owns evidence workflows and scientific analysis; existing Kernel/MCP paths retain their safeguards. All profiles remain observational. A machine interface does not grant permission to issue commands, and host timestamps do not establish synchronized measurements.
+
+## Market readiness
+
+[Build and verification evidence](docs/COMPLIANCE_INCREMENT.md) records this local increment. The [Canada, US, EU and UK assessment](docs/COMPLIANCE_READINESS.md) separates binding regimes, candidate standards, engineering requirements and unresolved evidence. Hardware, electrical safety, EMC/radio, calibration and certification remain **unestablished**. Great Britain and Northern Ireland have separate routes.
+
+```sh
+gaugelink readiness --market all --profile metrology
+gaugelink readiness --market eu --profile machine --output readiness.json
+```
+
+This offline report exits **2** for every current selection because release is unestablished; an exported report is not an approval. Planned profiles and unsupported control/safety/hazardous-location uses remain explicit. It needs no NET installation, opens no ports, and refuses to overwrite an export. The packaged [product catalog](src/gaugelink/product.json) records the dated scope and source links.
+
+The [reference design and test plan](docs/REFERENCE_DESIGN_AND_TEST_PLAN.md) adds
+a proposed receive-only cable, candidate components, ten native NCP simulation
+cases and the safety/EMC worksheet. [Fresh verification](docs/SAFETY_EMC_INCREMENT.md)
+records the Station fault-reporting fix and installed-package results. All physical
+measurements remain absent; simulated PASS is limited to the declared model.
 
 ## What runs today
 
@@ -34,7 +53,11 @@ This v0 foundation is an installable, offline-first Python package with no runti
 - Reopen and verify a capture by re-deriving its measurements from the retained originals.
 - Export a self-contained evidence file, or use an installed NET package to produce a native NET data-source artifact.
 
-There is no live serial-port acquisition, manufacturer protocol implementation, hardware connection, device command, zeroing, calibration action, machine actuation, or inspection-release authority in this release. The packaged examples are simulated. Every v0 measurement remains **unqualified**, including a reading that is nominally within limits.
+The original dependency-free core below imports files. The optional [Station path](docs/STATION.md) now implements bounded receive-only acquisition through the existing Link runtime for one Mark-10 Series 5 force-text subset (numeric-plus-N, CRLF, real-time, normal polarity, 9600/8N1). It preserves native raw evidence and calls existing NCP operations. See [acquisition evidence](docs/ACQUISITION_INCREMENT.md) and [Station bounds evidence](docs/STATION_BOUNDS_INCREMENT.md) for exact dependencies, limits and remaining defects.
+
+The [installed dependency qualification](docs/LINK_SBC_DEVELOPER_KIT.md#installed-dependency-qualification) identifies the current coherent NCP commit, paired wheels and software verification limits.
+
+The packaged examples are synthetic; no physical gauge or electrical compatibility is established. There are no device commands, zeroing, calibration actions, machine actuation or inspection-release authority. Every core measurement remains **unqualified**, including a reading nominally within limits. Native artifact export uses the installed NCP `control_contracts` API. The preserved legacy data-source format separately requires `ciw.data_sources`; installations without that wrapper refuse it explicitly.
 
 ## Quickstart
 
@@ -108,10 +131,10 @@ The optional bridge calls installed public NET APIs. NET creates and validates i
 ```sh
 # With a compatible NET package installed separately in this environment:
 gaugelink export CAPTURE_ID --journal results/demo.sqlite3 \
-  --net-dataset gaugelink/demo-001 --output results/net-source.json
+  --net-dataset gaugelink/demo-001 --format artifact --output results/net-artifact.json
 ```
 
-This emits `ciw.data-source.v1` with the `artifact` family. It does not contact a NET service, admit state, create a manufacturing decision, or qualify a device. The referenced NET API is currently on [draft PR #200](https://github.com/atomtrapping/Notations-Engineering-Terminal/pull/200), pinned in [architecture notes](docs/ARCHITECTURE.md); older NET installations without that API are refused clearly.
+The explicit `--format artifact` emits `ciw.artifact.v1` and retains the exact evidence payload. Omitting `--format` preserves the legacy `ciw.data-source.v1` wrapper with the `artifact` family, which requires the separate `ciw.data_sources` API. It does not contact a NET service, admit state, create a manufacturing decision, or qualify a device. This historical core bridge referenced the NET API in [draft PR #200](https://github.com/atomtrapping/Notations-Engineering-Terminal/pull/200), pinned in [architecture notes](docs/ARCHITECTURE.md); older NET installations without that API are refused clearly.
 
 ## Evidence and inspection boundaries
 
@@ -132,7 +155,7 @@ Tests exercise real parsers and SQLite transactions: unknown and expired calibra
 ## Next milestones
 
 1. Qualify one read-only physical adapter against a documented instrument protocol and retained bench captures.
-2. Connect the public Notation Link SDK seam without moving private GaugeLink profiles into public repositories.
+2. Extend the implemented public Link SDK seam with reviewed domain profiles, without duplicating its runtime or moving private profiles into public repositories.
 3. Add a Dashplate operator view with large, legible measurements and separate connection, data, calibration, and qualification states.
 4. Add explicit calibration-evidence verification, approved decision rules, and a reviewed release workflow.
 5. Extend from One to Station, Mobile, and Hub using the same capture and evidence contracts.

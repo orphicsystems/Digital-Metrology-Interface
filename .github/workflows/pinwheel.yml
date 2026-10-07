@@ -14,20 +14,20 @@ jobs:
       matrix:
         python: ['3.11', '3.13']
     steps:
-      - name: Require explicit NET repository read access
+      - name: Require explicit NCP repository read access
         env:
           NET_READ_TOKEN: ${{ secrets.GAUGELINK_NET_READ_TOKEN }}
         shell: bash
         run: |
-          test -n "$NET_READ_TOKEN" || { echo 'BLOCKED: configure a read-only GAUGELINK_NET_READ_TOKEN for the private NET repository'; exit 1; }
+          test -n "$NET_READ_TOKEN" || { echo 'BLOCKED: configure a read-only GAUGELINK_NET_READ_TOKEN for the pinned private NCP repository'; exit 1; }
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           path: product
       - uses: actions/checkout@v4
         with:
-          repository: atomtrapping/Notations-Engineering-Terminal
-          ref: 0066a4733645ff39289232075ea31af1e0e8e47e
+          repository: atomtrapping/Notations-Control-Protocol
+          ref: d242abd94f55dc415f1919a22dcddca337fa9485
           token: ${{ secrets.GAUGELINK_NET_READ_TOKEN }}
           persist-credentials: false
           path: net

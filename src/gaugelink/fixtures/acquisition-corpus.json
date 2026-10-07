@@ -1,0 +1,25 @@
+{
+  "corpus_version": 1,
+  "origin": "synthetic",
+  "description": "Authored software fixtures. No instrument, specimen, electrical assembly or calibrated test. Explicit plus is existing Notation grammar compatibility, not a claim about Mark-10 output.",
+  "cases": [
+    {
+      "name": "valid",
+      "chunks": ["+0.", "125 N\r", "\n-0.250 N\r\n0.125 N\r\n0.125 N\r\n"],
+      "context": true,
+      "golden": {"status": "RETAINED_LOCAL_REVIEW", "native_status": "completed", "origin": "synthetic", "values": [0.125, -0.25, 0.125, 0.125], "unit": "N", "mean": 0.03125, "standard_uncertainty": null, "inspection": "HELD", "audit": "PASS"}
+    },
+    {
+      "name": "interrupted",
+      "chunks": ["1.000 N\r\n", "OVER\r\n", "2."],
+      "context": true,
+      "golden": {"status": "INCOMPLETE_RETAINED", "native_status": "incomplete", "origin": "synthetic", "values": [], "unit": null, "mean": null, "standard_uncertainty": null, "inspection": "HELD", "audit": null}
+    },
+    {
+      "name": "insufficient-context",
+      "chunks": ["1.000 N\r\n1.000 N\r\n"],
+      "context": false,
+      "golden": {"status": "RETAINED_LOCAL_REVIEW", "native_status": "completed", "origin": "synthetic", "values": [1.0, 1.0], "unit": "N", "mean": 1.0, "standard_uncertainty": null, "inspection": "HELD", "audit": "PASS"}
+    }
+  ]
+}

@@ -90,6 +90,15 @@ def _analysis(raw: bytes) -> dict[str, Any]:
     return value
 
 
+def _acquisition(value: dict[str, Any], *, cancelled=None) -> dict[str, Any]:
+    """Validate station controls with the authoritative shared Link validator."""
+    c, *_ = _apis()
+    from ciw.link_serial import acquisition_limits
+    c.keys(value, {"duration_s", "max_bytes", "max_chunks", "max_records", "idle_timeout_s"})
+    c.integer(value["max_records"], minimum=1, maximum=32)
+    return acquisition_limits(**value, cancelled=cancelled)
+
+
 def prepare(*, output: str | Path, device_id: str, instrument_id: str,
             serial: str, reported_firmware: str, hardware_revision: str,
             procedure: bytes, context: dict[str, Any], expected_mean: float,
@@ -114,13 +123,18 @@ def _request(root: Path) -> tuple[dict[str, Any], dict[str, bytes]]:
     root = safe_path(root)
     request = c.loads(read_bytes(root/"station-request.json", limit=65536), 65536)
     c.keys(request, {"schema", "run_id", "created_at", "application_ref", "mode", "duration_s",
-                     "input_refs", "fixture_ref", "request_id"})
+                     "input_refs", "fixture_ref", "request_id"}
+                     | ({"acquisition"} if "acquisition" in request else set()))
     if (request["schema"] != REQUEST_SCHEMA or request["mode"] not in {"recorded", "synthetic"}
             or request["request_id"] != c.content_identity({k:v for k,v in request.items() if k != "request_id"})):
         raise ValueError("Station request identity or mode changed")
     c.text(request["run_id"]); c.text(request["created_at"]); c.content_ref(request["application_ref"])
     if not 0 < c.finite(request["duration_s"]) <= 3600:
         raise ValueError("Invalid original duration")
+    if "acquisition" in request:
+        _acquisition(request["acquisition"])
+        if not study._equal(request["duration_s"], request["acquisition"]["duration_s"]):
+            raise ValueError("Station duration differs from selected acquisition bounds")
     c.keys(request["input_refs"], set(INPUTS))
     raws = {name: read_bytes(root/name, limit=study.MAX_BYTES) for name in INPUTS}
     if request["input_refs"] != {name:c.bytes_ref(raw) for name,raw in raws.items()}:
@@ -168,7 +182,15 @@ def _capture(root: Path, request: dict[str, Any], raws: dict[str, bytes]) -> dic
         raise ValueError("Acquisition does not belong to the exact selected profile")
     receipt = c.loads(read_bytes(root/"capture/receipt.json", limit=65536), 65536)
     c.keys(receipt, {"schema", "status", "boot_id", "manifest_ref", "journal_id", "chunks", "bytes", "origin", "transport",
-        "device_node", "clock", "completeness", "bytes_transmitted", "limits", "terminal_settings_restore", "profile_id", "capture_available"})
+        "device_node", "clock", "completeness", "bytes_transmitted", "limits", "terminal_settings_restore", "profile_id", "capture_available"}
+        | ({"acquisition"} if "acquisition" in receipt else set()))
+    link_sdk.validate_acquisition_receipt(receipt)
+    if "acquisition" in request:
+        actual = receipt.get("acquisition", {})
+        if not study._equal(request["acquisition"], {k:v for k,v in actual.items() if k != "records"}):
+            raise ValueError("Receipt differs from selected station acquisition bounds")
+    elif "acquisition" in receipt and not study._equal(request["duration_s"], receipt["acquisition"]["duration_s"]):
+        raise ValueError("Receipt differs from original station duration")
     c.integer(receipt["chunks"], maximum=128); c.integer(receipt["bytes"], maximum=8192)
     c.integer(receipt["bytes_transmitted"], maximum=0)
     c.text(receipt["boot_id"]); c.text(receipt["journal_id"])
@@ -180,7 +202,7 @@ def _capture(root: Path, request: dict[str, Any], raws: dict[str, bytes]) -> dic
             or receipt["transport"] != "linux_tty_8n1_rx_only"
             or receipt["clock"] != "host_monotonic_chunk_receipt_not_sensor_sample"
             or receipt["completeness"] != "not_established" or not study._equal(receipt["limits"], c.LIMITS)
-            or receipt["status"] not in {"DURATION_BOUND_REACHED", "DISCONNECTED_OR_READ_ERROR", "DISCONNECTED_OR_EOF", "SIZE_BOUND_REACHED"}
+            or receipt["status"] not in {"DURATION_BOUND_REACHED", "DISCONNECTED_OR_READ_ERROR", "DISCONNECTED_OR_EOF", "SIZE_BOUND_REACHED", "RECORD_BOUND_REACHED", "IDLE_TIMEOUT", "CANCELLED"}
             or receipt["terminal_settings_restore"] not in {"RESTORED", "FAILED_OR_DISCONNECTED"}):
         raise ValueError("Invalid original serial receipt")
     if receipt["profile_id"] != original["profile_id"] or receipt["origin"] != request["mode"]:
@@ -191,6 +213,8 @@ def _capture(root: Path, request: dict[str, Any], raws: dict[str, bytes]) -> dic
     elif (receipt["capture_available"] is not False or receipt["chunks"] != 0 or receipt["bytes"] != 0
           or (root/"capture/capture.json").exists()):
         raise ValueError("Empty acquisition cannot invent a capture")
+    else:
+        link_sdk.validate_acquisition_receipt(receipt, b"")
     return receipt
 
 
@@ -290,20 +314,36 @@ def inspect(directory: str | Path) -> dict[str, Any]:
     summary = _summary(root, state, request, receipt)
     if manifest["summary"] != summary:
         raise ValueError("Operator summary differs from retained NET evidence")
-    return {**summary, "manifest_id": manifest["manifest_id"], "directory": str(root)}
+    # Derived diagnostics are deliberately outside the saved summary so legacy
+    # runs retain their bytes and identities. COMPLETE describes native analysis,
+    # not the health or completeness of the transport that produced its input.
+    stop = receipt["status"]
+    restored = receipt["terminal_settings_restore"]
+    faults = []
+    if stop in {"DISCONNECTED_OR_READ_ERROR", "DISCONNECTED_OR_EOF"}:
+        faults.append(stop)
+    if restored != "RESTORED":
+        faults.append("TERMINAL_SETTINGS_NOT_RESTORED")
+    health = {"status": "FAULT" if faults else "INTERRUPTED" if stop in {"CANCELLED", "IDLE_TIMEOUT"} else "BOUNDED_STOP",
+              "terminal_settings_restore": restored, "faults": faults,
+              "sample_completeness": "NOT_ESTABLISHED", "automatic_retry": False}
+    return {**summary, "manifest_id": manifest["manifest_id"], "directory": str(root),
+            "transport_health": health}
 
 
 def run(profile_raw: bytes, analysis_raw: bytes, port: str, output: str | Path, *,
         duration_s: float = 10., allow_read: bool = False,
-        synthetic_fixture: bytes | None = None) -> dict[str, Any]:
+        synthetic_fixture: bytes | None = None, max_bytes: int = 8192,
+        max_chunks: int = 64, max_records: int = 32,
+        idle_timeout_s: float | None = None, cancelled=None) -> dict[str, Any]:
     """Acquire once and produce the native Dashplate. Synthetic input is PTY-only."""
     c, _, _, _, _, _, _, _, safe_path, _ = _apis()
     profile = c.loads(profile_raw, 65536)
     link_sdk.validate_profile(profile); _analysis(analysis_raw)
     if allow_read is not True:
         raise PermissionError("Explicit operator read approval is required")
-    if not 0 < c.finite(duration_s) <= 3600:
-        raise ValueError("Require a finite duration in (0,3600] seconds")
+    bounds = _acquisition(dict(duration_s=duration_s, max_bytes=max_bytes, max_chunks=max_chunks,
+                               max_records=max_records, idle_timeout_s=idle_timeout_s), cancelled=cancelled)
     if synthetic_fixture is not None and (type(synthetic_fixture) is not bytes or len(synthetic_fixture) > 8192
                                          or not port.startswith("/dev/pts/")):
         raise ValueError("Synthetic mode requires bounded fixture bytes and a Linux PTY")
@@ -314,14 +354,15 @@ def run(profile_raw: bytes, analysis_raw: bytes, port: str, output: str | Path, 
     request = {"schema": REQUEST_SCHEMA, "run_id": str(uuid.uuid4()),
         "created_at": datetime.now(timezone.utc).isoformat(), "application_ref": c.bytes_ref(Path(__file__).read_bytes()),
         "mode": "synthetic" if synthetic_fixture is not None else "recorded", "duration_s": duration_s,
+        "acquisition": bounds,
         "input_refs": {"profile.json": c.bytes_ref(profile_raw), "analysis.json": c.bytes_ref(analysis_raw)},
         "fixture_ref": None if synthetic_fixture is None else c.bytes_ref(synthetic_fixture)}
     request["request_id"] = c.content_identity(request)
     if synthetic_fixture is not None:
         write_new(root/"fixture.bin", synthetic_fixture); os.chmod(root/"fixture.bin", 0o600)
     _save(root/"station-request.json", request)
-    link_sdk.acquire(profile, port, root/"capture", duration_s=duration_s, allow_read=True,
-                     allow_pty=synthetic_fixture is not None)
+    link_sdk.acquire(profile, port, root/"capture", **bounds, allow_read=True,
+                     allow_pty=synthetic_fixture is not None, cancelled=cancelled)
     return finish(root)
 
 
@@ -428,6 +469,10 @@ def main(argv: list[str] | None = None) -> int:
     p = commands.add_parser("run", help="Capture an explicitly selected gauge and generate its native report")
     p.add_argument("profile"); p.add_argument("analysis"); p.add_argument("port")
     p.add_argument("--duration", type=float, default=10.)
+    p.add_argument("--max-bytes", type=int, default=8192)
+    p.add_argument("--max-chunks", type=int, default=64)
+    p.add_argument("--max-records", type=int, default=32)
+    p.add_argument("--idle-timeout", type=float)
     p.add_argument("--allow-read", action="store_true"); p.add_argument("--output-dir", required=True)
     for name in ("finish", "inspect"):
         p = commands.add_parser(name); p.add_argument("directory")
@@ -444,13 +489,17 @@ def main(argv: list[str] | None = None) -> int:
                 expected_mean=args.expected_mean, residual_limit=args.residual_limit, target_uncertainty=args.target_uncertainty)
         elif args.command == "run":
             result = run(read_bytes(Path(args.profile), limit=65536), read_bytes(Path(args.analysis), limit=study.MAX_BYTES),
-                         args.port, args.output_dir, duration_s=args.duration, allow_read=args.allow_read)
+                         args.port, args.output_dir, duration_s=args.duration, allow_read=args.allow_read,
+                         max_bytes=args.max_bytes, max_chunks=args.max_chunks, max_records=args.max_records,
+                         idle_timeout_s=args.idle_timeout)
         elif args.command == "restore-raw":
             result = restore_raw(args.directory, args.output)
         else:
             result = finish(args.directory) if args.command == "finish" else inspect(args.directory)
         print(json.dumps(result, indent=2, allow_nan=False))
-        return 0 if result["status"] not in {"NO_DATA", "ANALYSIS_INCOMPLETE", "ANALYSIS_ERROR"} else 2
+        incomplete = result["status"] in {"NO_DATA", "ANALYSIS_INCOMPLETE", "ANALYSIS_ERROR"}
+        transport_problem = result.get("transport_health", {}).get("status") in {"FAULT", "INTERRUPTED"}
+        return 2 if incomplete or transport_problem else 0
     except (ValueError, TypeError, KeyError, OSError, RuntimeError, OverflowError) as exc:
         print(json.dumps({"status": "ERROR", "error_type": type(exc).__name__, "reason": str(exc)}), file=sys.stderr)
         return 2

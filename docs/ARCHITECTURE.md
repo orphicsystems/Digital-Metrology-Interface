@@ -1,8 +1,15 @@
-# GaugeLink v0 architecture
+# GaugeLink original core architecture
+
+Historical dependency-free core design. The current product consolidates four
+observational profiles under GaugeLink; see [UNIFIED_LINK](UNIFIED_LINK.md),
+[Station](STATION.md) and [market readiness](COMPLIANCE_READINESS.md). The Station
+path already uses the shared Link runtime. The original `ciw.data_sources` bridge
+described below is unavailable in the current tested Link dependency.
+
 
 ## Ownership
 
-GaugeLink is the instrument-facing member of the Notation Link family. The first implementation is a small offline capture boundary:
+GaugeLink is the unified observational Link product; this section describes its original metrology file-import core. The first implementation is a small offline capture boundary:
 
 - `adapters.py`: strict passive file acquisition and serial-recording replay.
 - `contracts.py`: explicit measurement/context fields, units, calibration declarations, and bounded nominal comparisons.
@@ -23,7 +30,7 @@ Public interfaces used:
 
 The GaugeLink evidence payload includes a fully revalidated manifest and base64-encoded original input/context bytes. The bridge supplies those payload bytes to NET's artifact builder, and validates the artifact against those exact bytes. The artifact metadata retains the payload as ordered base64 chunks (`payload_encoding: base64-chunks-v1`), allowing recovery without an external file path. Chunking respects NET's bounded metadata strings.
 
-NET then retains the artifact as `ciw.data-source.v1`, family `artifact`, revision 1, with no parent source. NET's own builders create its canonical hashes and seals. GaugeLink SHA256 identifiers are separate and are never asserted to equal NET content identities. NET's package version is retained for traceability; package version alone is not a source revision pin.
+With `--format artifact`, GaugeLink returns the existing `ciw.artifact.v1` directly after native validation. This uses no data-source wrapper and retains the same complete payload. The default legacy export requires `ciw.data_sources`: NET then retains the artifact as `ciw.data-source.v1`, family `artifact`, revision 1, with no parent source. NET's own builders create its canonical hashes and seals. GaugeLink SHA256 identifiers are separate and are never asserted to equal NET content identities. NET's package version is retained for traceability; package version alone is not a source revision pin.
 
 The artifact handoff is deliberately lossless. It does not project decimal values into binary floats, convert scalar expanded uncertainty into covariance, or infer a measurement frame. A future observation-stream projection needs explicit, tested mapping and preservation evidence before it can replace this handoff.
 
@@ -37,7 +44,7 @@ Calibration expiry is checked at the declared acquisition timestamp. The current
 
 ## Future boundaries
 
-The public Notation Link SDK should own shared NET handoff mechanics. Domain-specific adapters, instrument profiles, uncertainty declarations, and interpretation context stay with their products. GaugeLink must not become a fork of NET or another Link product's evidence engine.
+The public Notation Link SDK should own shared NET handoff mechanics. Domain-specific adapters, instrument profiles and interpretation context belong to GaugeLink profiles. GaugeLink must not become a fork of NET or introduce separate evidence engines for the planned profiles.
 
 Dashplate should present the same records and state distinctions. A UI action cannot create device authority; future control requires an independently authorized and qualified command boundary. No such boundary is included here.
 

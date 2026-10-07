@@ -74,13 +74,16 @@ The installation checker requires both complete installed packages, compares
 wheel/source bytes, runs actual SDK/feedback tests outside the checkout, and
 runs the original core demo/retry/verify paths. Physical gauge/cable/board,
 calibration reference, acquisition completeness/timing, fit/power/thermal, ARM,
-the older optional NET data-source bridge, full-repository regression and
-production qualification remain separate.
+full-repository regression and production qualification remain separate. The
+native typed-data Workbench owner is integrated and checked by the paired NCP
+[provisioned profile gate](https://github.com/atomtrapping/Notations-Control-Protocol/blob/d242abd94f55dc415f1919a22dcddca337fa9485/docs/provisioned-link-profiles.md).
 
 ## Explicit private-repository CI gate
 
-The manual `pinwheel.yml` workflow checks this package against exact NET commit
-`0066a4733645ff39289232075ea31af1e0e8e47e` (NET PR210). Both repositories are
+The manual `pinwheel.yml` workflow checks this package against exact NCP commit
+`d242abd94f55dc415f1919a22dcddca337fa9485` in
+`atomtrapping/Notations-Control-Protocol`. The SDK and reference workflows use
+the same revision. Both repositories are
 private, so a maintainer must provision a narrowly scoped read-only
 `GAUGELINK_NET_READ_TOKEN` and explicitly dispatch the workflow. No token was
 created or checked by this increment; absent access fails the preflight. No
@@ -88,3 +91,14 @@ public mirror, unauthenticated checkout fallback or automatic workflow dispatch
 is introduced. The existing ordinary core workflow remains core-only, now
 installing its actual pytest dependency and using pytest discovery; optional
 NET tests are not misrepresented as passing when NET is absent.
+
+The complete installed-pair qualification and remaining platform/physical limits
+are recorded in the [developer-kit dependency note](LINK_SBC_DEVELOPER_KIT.md#installed-dependency-qualification).
+
+The paired NCP revision includes scoped knowledge/evidence/shared-work profiles
+and Windows retained-path/publication repairs. Discovery, citations and candidate
+submissions do not grant acquisition, native execution or inspection acceptance
+authority. See the
+[shared system acceptance](https://github.com/atomtrapping/Notations-Control-Protocol/blob/d242abd94f55dc415f1919a22dcddca337fa9485/docs/GAUGELINK_SYSTEM_ACCEPTANCE.md)
+and [system coherence](https://github.com/atomtrapping/Notations-Control-Protocol/blob/d242abd94f55dc415f1919a22dcddca337fa9485/docs/NCP_SYSTEM_COHERENCE.md)
+notes for the tested boundaries and remaining qualification limits.

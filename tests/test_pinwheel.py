@@ -1,16 +1,19 @@
-"""Real PTY -> SDK -> installed NET consumer; instrument data stays synthetic."""
+"""Installed NET consumer: real Linux PTY or explicit non-Linux software OS seam.
+
+All instrument data stays synthetic; the OS seam does not qualify a driver.
+"""
 from copy import deepcopy
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
-import threading
 import time
 
 import pytest
+from pty_support import receive_only_producer
 from gaugelink import link_sdk, pinwheel
-pytest.importorskip("ciw.link_improvement", reason="Optional NET pinwheel package is not installed")
+pytest.importorskip("ciw", reason="Optional NCP package is not installed; installed NCP must provide the required Link APIs")
 from ciw import link_contract as c, link_improvement as imp, link_pinwheel as wheel
 from ciw import link_measurement_io as exchange, link_measurements as measurements, link_study as study
 from ciw import link_gateway
@@ -18,22 +21,25 @@ from ciw.core.covariance import create_covariance_artifact
 
 
 @pytest.fixture
-def captured(tmp_path):
-    import pty
+def captured(tmp_path, monkeypatch):
     profile=link_sdk.prepare_profile(device_id='synthetic.GL1',instrument_id='synthetic.gauge',model='Mark-10 Series 5',
         serial='synthetic.serial',reported_firmware='unknown',hardware_revision='test',
         procedure=b'Synthetic procedure only',context=dict.fromkeys(c.CONTEXT_FIELDS))
+    if sys.platform != 'linux':
+        from test_acquisition import Terminal
+        Terminal(monkeypatch, [b'1.0 N\r\n', b'2.0 N\r', b'\n3.0 N\r\n', b''])
+        receipt=link_sdk.acquire(profile,'/dev/pts/42',tmp_path/'captured',duration_s=.5,
+                                allow_read=True,allow_pty=True)
+        assert receipt['bytes']==len(b'1.0 N\r\n2.0 N\r\n3.0 N\r\n')
+        return tmp_path/'captured'
+    import pty
     master,slave=pty.openpty()
     def produce():
-        time.sleep(.08)
         os.write(master,b'1.0 N\r\n');time.sleep(.02)
         os.write(master,b'2.0 N\r');time.sleep(.02)
-        os.write(master,b'\n3.0 N\r\n');time.sleep(.08);os.close(master)
-    t=threading.Thread(target=produce);t.start()
-    try:
+        os.write(master,b'\n3.0 N\r\n')
+    with receive_only_producer(master,slave,produce):
         receipt=link_sdk.acquire(profile,os.ttyname(slave),tmp_path/'captured',duration_s=.5,allow_read=True,allow_pty=True)
-    finally:
-        t.join();os.close(slave)
     assert receipt['bytes']==len(b'1.0 N\r\n2.0 N\r\n3.0 N\r\n')
     return tmp_path/'captured'
 
@@ -138,17 +144,15 @@ def test_symlinked_capture_refuses(captured,tmp_path):
     assert not (tmp_path/'processed').exists()
 
 
+@pytest.mark.skipif(sys.platform != "linux", reason="Actual Linux PTY duration integration")
 def test_duration_completed_capture_can_be_processed(tmp_path):
     import pty
     master,slave=pty.openpty()
     profile=link_sdk.prepare_profile(device_id='test',instrument_id='gauge',model='Mark-10 Series 5',serial='s',
         reported_firmware='unknown',hardware_revision='test',procedure=b'synthetic',context=dict.fromkeys(c.CONTEXT_FIELDS))
     def produce():
-        time.sleep(.06);os.write(master,b'2.0 N\r\n')
-    thread=threading.Thread(target=produce);thread.start()
-    try:
+        os.write(master,b'2.0 N\r\n')
+    with receive_only_producer(master,slave,produce):
         receipt=link_sdk.acquire(profile,os.ttyname(slave),tmp_path/'capture',duration_s=.15,allow_read=True,allow_pty=True)
-    finally:
-        thread.join();os.close(master);os.close(slave)
     assert receipt['status']=='DURATION_BOUND_REACHED'
     assert pinwheel.process(tmp_path/'capture',c.bounded(spec()),tmp_path/'processed')['status']=='RETAINED_LOCAL_REVIEW'

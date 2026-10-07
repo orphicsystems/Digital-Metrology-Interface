@@ -3,14 +3,13 @@ from copy import deepcopy
 import importlib.util
 from pathlib import Path
 import sys
-import threading
-import time
 import os
 import pytest
+from pty_support import receive_only_producer
 
 # This test remains callable both in the real package and as an isolated addition.
 from gaugelink import link_sdk
-pytest.importorskip('ciw.link_study',reason='Optional shared-Link integration requires its separately installed NET candidate')
+pytest.importorskip("ciw", reason="Optional NCP package is not installed; installed NCP must provide the required Link APIs")
 from ciw import link_contract as c, link_study as study,link_study_io
 
 
@@ -51,9 +50,8 @@ def test_sdk_actual_pty_capture_to_native_study(tmp_path):
     import pty
     master,slave=pty.openpty();path=os.ttyname(slave)
     def producer():
-        time.sleep(.10);os.write(master,b'1.724 N\r\n');time.sleep(.08);os.close(master)
-    worker=threading.Thread(target=producer);worker.start()
-    try:
+        os.write(master,b'1.724 N\r\n')
+    with receive_only_producer(master,slave,producer):
         p=profile();receipt=link_sdk.acquire(p,path,tmp_path/'capture',duration_s=1,allow_read=True,allow_pty=True)
         cap=c.loads((tmp_path/'capture/capture.json').read_bytes())
         r={'schema':study.SCHEMA,'capture':cap,'channel_id':'CH0','calibration':{
@@ -64,8 +62,6 @@ def test_sdk_actual_pty_capture_to_native_study(tmp_path):
         decoded=out['results'][study.OPS[0]]['data']
         assert decoded['procedure_ref']==p['procedure']['sha256']
         assert decoded['rows'][0]['value']==1.724 and receipt['bytes_transmitted']==0
-    finally:
-        worker.join();os.close(slave)
 
 
 @pytest.mark.skipif(sys.platform!='linux',reason='Linux TTY backend')
