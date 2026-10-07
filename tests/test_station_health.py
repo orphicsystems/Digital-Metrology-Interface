@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-pytest.importorskip('ciw.link_study')
+pytest.importorskip("ciw", reason="Optional NCP package is not installed; installed NCP must provide the required Link APIs")
 from gaugelink import station
 from test_acquisition import Terminal
 from test_station_bounds import inputs

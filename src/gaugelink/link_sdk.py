@@ -99,6 +99,9 @@ def validate_acquisition_receipt(receipt, raw=None):
         raise ValueError('Receipt exceeds selected acquisition bounds')
     if raw is not None and value['records']!=raw.count(b'\r\n'):
         raise ValueError('Receipt record count differs from retained delimiters')
+    if (receipt['status']=='SIZE_BOUND_REACHED' and receipt['bytes']!=value['max_bytes']
+            and receipt['chunks']!=value['max_chunks']):
+        raise ValueError('Size termination does not match a selected byte or chunk bound')
     if receipt['status']=='RECORD_BOUND_REACHED' and value['records']!=value['max_records']:
         raise ValueError('Record termination does not match the selected bound')
     if receipt['status']=='IDLE_TIMEOUT' and value['idle_timeout_s'] is None:

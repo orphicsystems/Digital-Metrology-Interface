@@ -7,7 +7,8 @@ import sys
 
 import pytest
 
-refs=pytest.importorskip('ciw.link_references',reason='Explicit optional NET reference integration requires the reviewed NET package')
+pytest.importorskip("ciw", reason="Optional NCP package is not installed; installed NCP must provide the reference APIs")
+from ciw import link_references as refs
 from ciw import link_reference_io as io, link_contract as c
 from ciw import link_study_cli, link_study_io, link_measurements, link_measurement_io
 from ciw.control_contracts import validate_artifact

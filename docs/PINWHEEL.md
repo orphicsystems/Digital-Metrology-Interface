@@ -79,8 +79,8 @@ production qualification remain separate.
 
 ## Explicit private-repository CI gate
 
-The manual `pinwheel.yml` workflow checks this package against exact NET commit
-`0066a4733645ff39289232075ea31af1e0e8e47e` (NET PR210). Both repositories are
+The manual `pinwheel.yml` workflow checks this package against exact NCP commit
+`fe558935452f7de699c79b7e35003e08b56b497e` in `atomtrapping/Notations-Control-Protocol`. The SDK and reference workflows use the same revision. Both repositories are
 private, so a maintainer must provision a narrowly scoped read-only
 `GAUGELINK_NET_READ_TOKEN` and explicitly dispatch the workflow. No token was
 created or checked by this increment; absent access fails the preflight. No
@@ -88,3 +88,6 @@ public mirror, unauthenticated checkout fallback or automatic workflow dispatch
 is introduced. The existing ordinary core workflow remains core-only, now
 installing its actual pytest dependency and using pytest discovery; optional
 NET tests are not misrepresented as passing when NET is absent.
+
+The complete installed-pair qualification and remaining platform/physical limits
+are recorded in the [developer-kit dependency note](LINK_SBC_DEVELOPER_KIT.md#installed-dependency-qualification).

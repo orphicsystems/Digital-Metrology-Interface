@@ -16,7 +16,7 @@ import time
 
 import pytest
 
-pytest.importorskip("ciw.link_pinwheel", reason="Station requires separately installed NET Link/pinwheel")
+pytest.importorskip("ciw", reason="Optional NCP package is not installed; installed NCP must provide the required Link APIs")
 from ciw import link_contract as c, link_study as study, link_study_io as io
 from ciw import link_measurement_io as exchange
 from gaugelink import station, link_sdk, pinwheel

@@ -80,9 +80,13 @@ def main(argv: list[str] | None = None) -> int:
         item.add_argument("--journal", required=True)
         if name == "export":
             item.add_argument("--output", required=True)
-            item.add_argument("--net-dataset", help="Use optional installed NET to emit a native data-source artifact")
+            item.add_argument("--net-dataset", help="Use optional installed NET for the selected native export format")
+            item.add_argument("--format", choices=("data-source", "artifact"), default="data-source",
+                              help="Native NET format with --net-dataset; legacy data-source is the default")
     args = parser.parse_args(argv)
     try:
+        if args.command == "export" and args.format == "artifact" and not args.net_dataset:
+            raise Refusal("--format artifact requires an explicit --net-dataset")
         if args.command == "readiness":
             from .readiness import report
             value = report(market=args.market, profile=args.profile, use=args.use)
@@ -117,8 +121,9 @@ def main(argv: list[str] | None = None) -> int:
             elif args.command == "export":
                 value = journal.load(args.capture_id)
                 if args.net_dataset:
-                    from .net_bridge import export_net
-                    value = export_net(value, dataset_id=args.net_dataset)
+                    from .net_bridge import export_artifact, export_net
+                    exporter = export_artifact if args.format == "artifact" else export_net
+                    value = exporter(value, dataset_id=args.net_dataset)
                 write_new(args.output, canonical(value) + b"\n")
                 emit({"output": str(args.output), "schema": value["schema"], "qualification": "not_performed"})
         return 0

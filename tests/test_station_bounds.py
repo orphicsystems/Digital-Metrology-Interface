@@ -3,7 +3,7 @@ import hashlib
 
 import pytest
 
-pytest.importorskip('ciw.link_study')
+pytest.importorskip("ciw", reason="Optional NCP package is not installed; installed NCP must provide the required Link APIs")
 from ciw import link_contract as c
 from gaugelink import pinwheel, station
 from test_acquisition import Terminal, profile

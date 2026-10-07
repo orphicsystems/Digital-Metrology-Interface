@@ -30,7 +30,7 @@ Public interfaces used:
 
 The GaugeLink evidence payload includes a fully revalidated manifest and base64-encoded original input/context bytes. The bridge supplies those payload bytes to NET's artifact builder, and validates the artifact against those exact bytes. The artifact metadata retains the payload as ordered base64 chunks (`payload_encoding: base64-chunks-v1`), allowing recovery without an external file path. Chunking respects NET's bounded metadata strings.
 
-NET then retains the artifact as `ciw.data-source.v1`, family `artifact`, revision 1, with no parent source. NET's own builders create its canonical hashes and seals. GaugeLink SHA256 identifiers are separate and are never asserted to equal NET content identities. NET's package version is retained for traceability; package version alone is not a source revision pin.
+With `--format artifact`, GaugeLink returns the existing `ciw.artifact.v1` directly after native validation. This uses no data-source wrapper and retains the same complete payload. The default legacy export requires `ciw.data_sources`: NET then retains the artifact as `ciw.data-source.v1`, family `artifact`, revision 1, with no parent source. NET's own builders create its canonical hashes and seals. GaugeLink SHA256 identifiers are separate and are never asserted to equal NET content identities. NET's package version is retained for traceability; package version alone is not a source revision pin.
 
 The artifact handoff is deliberately lossless. It does not project decimal values into binary floats, convert scalar expanded uncertainty into covariance, or infer a measurement frame. A future observation-stream projection needs explicit, tested mapping and preservation evidence before it can replace this handoff.
 

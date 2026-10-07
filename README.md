@@ -55,7 +55,9 @@ This v0 foundation is an installable, offline-first Python package with no runti
 
 The original dependency-free core below imports files. The optional [Station path](docs/STATION.md) now implements bounded receive-only acquisition through the existing Link runtime for one Mark-10 Series 5 force-text subset (numeric-plus-N, CRLF, real-time, normal polarity, 9600/8N1). It preserves native raw evidence and calls existing NCP operations. See [acquisition evidence](docs/ACQUISITION_INCREMENT.md) and [Station bounds evidence](docs/STATION_BOUNDS_INCREMENT.md) for exact dependencies, limits and remaining defects.
 
-The packaged examples are synthetic; no physical gauge or electrical compatibility is established. There are no device commands, zeroing, calibration actions, machine actuation or inspection-release authority. Every core measurement remains **unqualified**, including a reading nominally within limits. Optional historical `net_bridge` export needs `ciw.data_sources`, which is absent from the current tested shared-Link dependency; its two existing integration failures remain open.
+The [installed dependency qualification](docs/LINK_SBC_DEVELOPER_KIT.md#installed-dependency-qualification) identifies the current coherent NCP commit, paired wheels and software verification limits.
+
+The packaged examples are synthetic; no physical gauge or electrical compatibility is established. There are no device commands, zeroing, calibration actions, machine actuation or inspection-release authority. Every core measurement remains **unqualified**, including a reading nominally within limits. Native artifact export uses the installed NCP `control_contracts` API. The preserved legacy data-source format separately requires `ciw.data_sources`; installations without that wrapper refuse it explicitly.
 
 ## Quickstart
 
@@ -129,10 +131,10 @@ The optional bridge calls installed public NET APIs. NET creates and validates i
 ```sh
 # With a compatible NET package installed separately in this environment:
 gaugelink export CAPTURE_ID --journal results/demo.sqlite3 \
-  --net-dataset gaugelink/demo-001 --output results/net-source.json
+  --net-dataset gaugelink/demo-001 --format artifact --output results/net-artifact.json
 ```
 
-This emits `ciw.data-source.v1` with the `artifact` family. It does not contact a NET service, admit state, create a manufacturing decision, or qualify a device. This historical core bridge referenced the NET API in [draft PR #200](https://github.com/atomtrapping/Notations-Engineering-Terminal/pull/200), pinned in [architecture notes](docs/ARCHITECTURE.md); older NET installations without that API are refused clearly.
+The explicit `--format artifact` emits `ciw.artifact.v1` and retains the exact evidence payload. Omitting `--format` preserves the legacy `ciw.data-source.v1` wrapper with the `artifact` family, which requires the separate `ciw.data_sources` API. It does not contact a NET service, admit state, create a manufacturing decision, or qualify a device. This historical core bridge referenced the NET API in [draft PR #200](https://github.com/atomtrapping/Notations-Engineering-Terminal/pull/200), pinned in [architecture notes](docs/ARCHITECTURE.md); older NET installations without that API are refused clearly.
 
 ## Evidence and inspection boundaries
 

@@ -13,10 +13,14 @@ import sys
 
 import pytest
 
-pytest.importorskip('ciw.link_study')
+pytest.importorskip("ciw", reason="Optional NCP package is not installed; installed NCP must provide the required Link APIs")
 from ciw import link_contract as c, link_serial, link_study as study, link_study_io as io
 from ciw.link_gateway import validate_capture
 from gaugelink import link_sdk, pinwheel, station
+
+
+class TerminalError(Exception):
+    """Match the independent exception type of CPython termios.error."""
 
 
 class Terminal:
@@ -49,7 +53,7 @@ class Terminal:
         monkeypatch.setitem(sys.modules, 'fcntl', SimpleNamespace(ioctl=self.ioctl))
         monkeypatch.setitem(sys.modules, 'termios', SimpleNamespace(
             TIOCEXCL=1, TIOCNXCL=2, CS8=8, CREAD=16, CLOCAL=32,
-            B9600=9600, VMIN=0, VTIME=1, TCSANOW=0, error=OSError,
+            B9600=9600, VMIN=0, VTIME=1, TCSANOW=0, error=TerminalError,
             tcgetattr=lambda fd: self.old, tcsetattr=self.configure))
 
     def forbidden(self, *args): raise AssertionError('unexpected device write')
@@ -287,3 +291,16 @@ def test_station_controlled_transport_retains_outcome(tmp_path, monkeypatch, raw
     assert station.inspect(root)['status'] == state
     station.restore_raw(root, tmp_path/'restored.bin')
     assert (tmp_path/'restored.bin').read_bytes() == raw
+
+
+@pytest.mark.parametrize('field', ['bytes', 'chunks'])
+def test_size_termination_requires_a_reached_bound(tmp_path, monkeypatch, field):
+    receipt, raw, _, _ = capture(tmp_path, monkeypatch, [b'1 N\r\n', b''])
+    receipt['status'] = 'SIZE_BOUND_REACHED'
+    # A stopped transport cannot become a healthy bounded stop by changing the
+    # status alone. Neither configured byte nor chunk limit was reached.
+    with pytest.raises(ValueError, match='Size termination'):
+        link_sdk.validate_acquisition_receipt(receipt, raw)
+    # Each genuine limiting condition remains admissible independently.
+    receipt['acquisition']['max_' + field] = receipt[field]
+    link_sdk.validate_acquisition_receipt(receipt, raw)

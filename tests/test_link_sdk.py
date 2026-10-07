@@ -10,7 +10,7 @@ import pytest
 
 # This test remains callable both in the real package and as an isolated addition.
 from gaugelink import link_sdk
-pytest.importorskip('ciw.link_study',reason='Optional shared-Link integration requires its separately installed NET candidate')
+pytest.importorskip("ciw", reason="Optional NCP package is not installed; installed NCP must provide the required Link APIs")
 from ciw import link_contract as c, link_study as study,link_study_io
 
 
