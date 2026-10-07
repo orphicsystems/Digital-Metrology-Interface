@@ -46,7 +46,7 @@ def main():
                 if prefix=='gaugelink/' and hashlib.sha256((source/'src'/name).read_bytes()).hexdigest()!=digest:raise ValueError('Product source differs from installed wheel')
             result[prefix.rstrip('/')+'_package']={'files':len(expected),'wheel_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'all_bytes_match':True}
         tests=['test_link_sdk.py','test_pinwheel.py','test_references.py','test_reference_catalog.py']
-        for name in tests:shutil.copyfile(source/'tests'/name,root/name)
+        for name in [*tests, 'pty_support.py']:shutil.copyfile(source/'tests'/name,root/name)
         (root/'pytest.ini').write_text('[pytest]\n')
         env={k:v for k,v in os.environ.items() if k not in {'PYTHONPATH','PYTHONHOME','PYTEST_ADDOPTS','PYTEST_PLUGINS'}}
         env.update(PYTHONNOUSERSITE='1',PYTEST_DISABLE_PLUGIN_AUTOLOAD='1')

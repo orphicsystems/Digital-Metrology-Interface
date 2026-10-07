@@ -74,13 +74,14 @@ The installation checker requires both complete installed packages, compares
 wheel/source bytes, runs actual SDK/feedback tests outside the checkout, and
 runs the original core demo/retry/verify paths. Physical gauge/cable/board,
 calibration reference, acquisition completeness/timing, fit/power/thermal, ARM,
-the older optional NET data-source bridge, full-repository regression and
-production qualification remain separate.
+full-repository regression and production qualification remain separate. The
+native typed-data Workbench owner is integrated and checked by the paired NCP
+[provisioned profile gate](https://github.com/atomtrapping/Notations-Control-Protocol/blob/d242abd94f55dc415f1919a22dcddca337fa9485/docs/provisioned-link-profiles.md).
 
 ## Explicit private-repository CI gate
 
 The manual `pinwheel.yml` workflow checks this package against exact NCP commit
-`1ed585695c887601f936f2efc58cd0d59253f426` in
+`d242abd94f55dc415f1919a22dcddca337fa9485` in
 `atomtrapping/Notations-Control-Protocol`. The SDK and reference workflows use
 the same revision. Both repositories are
 private, so a maintainer must provision a narrowly scoped read-only
@@ -98,6 +99,6 @@ The paired NCP revision includes scoped knowledge/evidence/shared-work profiles
 and Windows retained-path/publication repairs. Discovery, citations and candidate
 submissions do not grant acquisition, native execution or inspection acceptance
 authority. See the
-[shared system acceptance](https://github.com/atomtrapping/Notations-Control-Protocol/blob/1ed585695c887601f936f2efc58cd0d59253f426/docs/GAUGELINK_SYSTEM_ACCEPTANCE.md)
-and [system coherence](https://github.com/atomtrapping/Notations-Control-Protocol/blob/1ed585695c887601f936f2efc58cd0d59253f426/docs/NCP_SYSTEM_COHERENCE.md)
+[shared system acceptance](https://github.com/atomtrapping/Notations-Control-Protocol/blob/d242abd94f55dc415f1919a22dcddca337fa9485/docs/GAUGELINK_SYSTEM_ACCEPTANCE.md)
+and [system coherence](https://github.com/atomtrapping/Notations-Control-Protocol/blob/d242abd94f55dc415f1919a22dcddca337fa9485/docs/NCP_SYSTEM_COHERENCE.md)
 notes for the tested boundaries and remaining qualification limits.

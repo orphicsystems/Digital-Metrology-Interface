@@ -68,7 +68,7 @@ def main() -> int:
                               "wheel_sha256": hashlib.sha256(wheel.read_bytes()).hexdigest(),
                               "complete_inventory_and_bytes_match": True}
         names = list(TESTS) + (["test_link_consolidated.py"] if args.with_consolidated else [])
-        for name in names:
+        for name in [*names, "pty_support.py"]:
             shutil.copyfile(source / "tests" / name, root / name)
         (root / "pytest.ini").write_text("[pytest]\n")
         env = {k: v for k, v in os.environ.items()

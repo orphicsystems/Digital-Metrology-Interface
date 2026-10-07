@@ -163,7 +163,7 @@ does not attest to radio hardware being absent from an actual installation.
 Low-voltage intent is a product boundary, not a verified electrical rating.
 
 The current official [Mark-10 Series 5 guide](https://mark-10.com/downloads/product-downloads/manualSeries5.pdf),
-sections 9.1, 9.1.2, 9.4, 9.6 and 9.7 (printed pages 17–22), supports
+sections 9.1, 9.1.2, 9.4, 9.6 and 9.7 (printed pages 17â€“22), supports
 8N1, numeric-plus-unit output, positive compression/negative tension and CRLF
 responses. It states that the plus sign is omitted; the explicit plus in the
 synthetic corpus tests inherited Notation grammar compatibility only. Section
@@ -182,7 +182,7 @@ uncertainty budget and traceability from actual records. Enclosure fit, strain
 relief, thermal behavior, EMC and safety require separate physical assessments.
 Software fault injection in this repository establishes none of those results.
 
-**CSA Group technical intake draft — not sent.** Proposed product: supervised,
+**CSA Group technical intake draft â€” not sent.** Proposed product: supervised,
 receive-only measurement interface with an external low-voltage supply and an
 operator-selected force-gauge connection. Intended deliverables: configuration
 inventory, interconnect/block diagram, firmware/software identity, operating
@@ -195,54 +195,53 @@ content was ingested and no external contact was made.
 
 ## Installed dependency qualification
 
-The current integrated dependency is `atomtrapping/Notations-Control-Protocol`
-commit `1ed585695c887601f936f2efc58cd0d59253f426`. All three native GaugeLink workflows pin
+The integrated dependency is `atomtrapping/Notations-Control-Protocol` commit
+`d242abd94f55dc415f1919a22dcddca337fa9485`. All three native GaugeLink workflows pin
 that same commit. Build and install GaugeLink and NCP as one reviewed pair; the
 shared package version `0.1.0` alone does not identify a compatible implementation.
-Missing required Link modules fail the installed integration gate instead of
-being treated as an absent optional package.
+Missing required Link modules fail the installed gate.
 
-The final 2026-10-07 Windows audit of this pair passed 260 installed product tests
-and 19 subtests. Its 45 explicit skips were 41 Linux Station PTY cases, two Linux SDK cases, one
-actual PTY duration case and the no-NCP environment test. The separate acquisition
-qualifier passed 194 tests without skips and 19 subtests, then completed three
-synthetic acquisition/native-analysis/replay/read-only-MCP journeys. Ten ideal-wire
-design cases matched their expected outcomes; absent physical evidence remained
-INDETERMINATE. The earlier core-only run, on the unchanged GaugeLink runtime,
-passed 127 tests and 19 subtests without NCP.
+The paired NCP package includes the native typed-data owner. Measurement
+attachment preserves the same live Workbench and its configured provider bindings,
+capacity reservations, original bytes and source dependency graph. Invalid or
+interrupted batches roll back. The NCP provisioner materializes the exact eleven
+calibrated/identified-design roles plus the separate five-role calibrated-window
+profile; its installed gate rejects skipped cases and incomplete package inventories.
+See the [native data profile](https://github.com/atomtrapping/Notations-Control-Protocol/blob/d242abd94f55dc415f1919a22dcddca337fa9485/docs/RETAINED_DATA_PROFILE.md)
+and [provider preparation](https://github.com/atomtrapping/Notations-Control-Protocol/blob/d242abd94f55dc415f1919a22dcddca337fa9485/docs/provisioned-link-profiles.md).
 
-The candidate's 22 product package members matched the immutable Git source,
-installed files and wheel members. All 467 installed native package members
-matched the paired NCP wheel before and after each qualifier. The qualifiers ran
-outside the checkout with isolated imports; the full and acquisition suites
-overlap and are reported separately. Retain both wheel identities with receipts:
+Qualification uses complementary installed environments. The Linux full suite
+requires its genuine PTY/TTY cases; its one absent-NCP case runs separately in an
+environment where NCP is actually absent. The core workflow explicitly checks
+that one case executed without a skip. The acquisition qualifier runs its 194
+required cases and three labelled synthetic acquisition/analysis/replay/MCP
+journeys. Full-suite and acquisition counts overlap and are not added together.
+The ten ideal-wire design cases preserve nominal, injected-fault and absent-
+physical-evidence outcomes.
+
+Synthetic PTY producers wait for actual receive-only termios settings before
+writing and keep the master open through bounded capture completion. Fixed
+startup delays had allowed the default line discipline to transform early CR
+bytes or remove the PTY before open under concurrent load. Test producer failures
+propagate, both descriptors are closed, and explicit disconnect tests remain in
+the station suite. No receive-only runtime or parser requirement is relaxed.
+
+Retain both wheel identities with the qualification receipts. The selected NCP
+wheel contains 468 runtime members and the GaugeLink wheel contains 22; source,
+installed and wheel bytes are compared before and after qualification:
 
 - GaugeLink wheel SHA256: `8a90daa1ee69e5311c88bb7687ef8874e148d4147d7648588e6622dd4348b9a1`.
-- NCP wheel SHA256: `4fa6c208bf5c79a0cb3b45311a4641e225af1b5729cc9f326bbb8100532cff9a`.
+- NCP wheel SHA256: `1b369aab7acb0dd4db2f31810b297cd1dcbaed1a87d51b9a414633c950045c0d`.
 
-The paired NCP revision keeps native/corpus inspection read-only and adds the
-separately scoped knowledge, evidence and shared-work profiles. Selected source
-passages and candidate submissions do not authorize execution or admit scientific
-evidence. Its Windows fixes cover long retained session/engineering paths and
-bounded retries of create-only corpus publication; full recording identities,
-original-byte retention and existing authority guards remain intact.
-
-Run the installed qualifiers from the product source used to build the wheel,
-using new output directories and the exact wheel files:
+Use new output directories and the exact wheel files:
 
 ```text
 python -I scripts/check_acquisition_installed.py --net-wheel PATH_TO_NCP_WHEEL --product-wheel PATH_TO_GAUGELINK_WHEEL --output-dir NEW_ACQUISITION_DIRECTORY
 python -I scripts/check_reference_design.py --net-wheel PATH_TO_NCP_WHEEL --output-dir NEW_DESIGN_DIRECTORY
 ```
 
-The [shared system acceptance note](https://github.com/atomtrapping/Notations-Control-Protocol/blob/1ed585695c887601f936f2efc58cd0d59253f426/docs/GAUGELINK_SYSTEM_ACCEPTANCE.md)
-records authority boundaries and reproduction. The
-[system coherence note](https://github.com/atomtrapping/Notations-Control-Protocol/blob/1ed585695c887601f936f2efc58cd0d59253f426/docs/NCP_SYSTEM_COHERENCE.md)
-explains the knowledge/evidence/work profiles and their independent host gates.
-Raw local receipts are excluded from source publication. The Linux workflow runs
-genuine PTY tests; Windows software seams do not establish Linux driver or physical
-qualification. Hosted
-CI is separate from these local results. Earlier hosted attempts during this
-audit were blocked before runner startup by account payment/spending-limit state.
-No physical instrument, calibration, safety/EMC measurement or certification is
-established by these checks.
+Local results and hosted CI are recorded separately; a hosted job without a
+runner or executed steps is not a test pass. Raw local corpus and audit receipts
+are excluded from source publication. These software and modelling checks do
+not identify a physical assembly or establish calibration, safety/EMC conformity
+or product certification.
