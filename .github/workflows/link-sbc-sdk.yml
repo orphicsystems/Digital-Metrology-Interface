@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: atomtrapping/Notations-Control-Protocol
-          ref: fe558935452f7de699c79b7e35003e08b56b497e
+          ref: 1ed585695c887601f936f2efc58cd0d59253f426
           token: ${{ secrets.GAUGELINK_NET_READ_TOKEN }}
           path: net
           persist-credentials: false

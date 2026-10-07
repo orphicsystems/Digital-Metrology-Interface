@@ -196,26 +196,36 @@ content was ingested and no external contact was made.
 ## Installed dependency qualification
 
 The current integrated dependency is `atomtrapping/Notations-Control-Protocol`
-commit `fe558935452f7de699c79b7e35003e08b56b497e`. All three native GaugeLink workflows pin
+commit `1ed585695c887601f936f2efc58cd0d59253f426`. All three native GaugeLink workflows pin
 that same commit. Build and install GaugeLink and NCP as one reviewed pair; the
 shared package version `0.1.0` alone does not identify a compatible implementation.
 Missing required Link modules fail the installed integration gate instead of
 being treated as an absent optional package.
 
-The 2026-10-07 Windows audit passed 260 installed product tests and 19 subtests.
-Its 45 explicit skips were 41 Linux Station PTY cases, two Linux SDK cases, one
+The final 2026-10-07 Windows audit of this pair passed 260 installed product tests
+and 19 subtests. Its 45 explicit skips were 41 Linux Station PTY cases, two Linux SDK cases, one
 actual PTY duration case and the no-NCP environment test. The separate acquisition
 qualifier passed 194 tests without skips and 19 subtests, then completed three
 synthetic acquisition/native-analysis/replay/read-only-MCP journeys. Ten ideal-wire
 design cases matched their expected outcomes; absent physical evidence remained
-INDETERMINATE. The standalone core also passed 127 tests and 19 subtests without NCP.
+INDETERMINATE. The earlier core-only run, on the unchanged GaugeLink runtime,
+passed 127 tests and 19 subtests without NCP.
 
-The candidate's 22 product package members matched source, installed files, wheel
-members and Git-cleaned source bytes. The 455 installed native package members
-matched the paired NCP wheel. Retain the wheel identities with verification receipts:
+The candidate's 22 product package members matched the immutable Git source,
+installed files and wheel members. All 467 installed native package members
+matched the paired NCP wheel before and after each qualifier. The qualifiers ran
+outside the checkout with isolated imports; the full and acquisition suites
+overlap and are reported separately. Retain both wheel identities with receipts:
 
 - GaugeLink wheel SHA256: `8a90daa1ee69e5311c88bb7687ef8874e148d4147d7648588e6622dd4348b9a1`.
-- NCP wheel SHA256: `f4754242c7dc7a69ba8cf643f380a5d9f631b61bec0b577d9b9a286f065bb8aa`.
+- NCP wheel SHA256: `4fa6c208bf5c79a0cb3b45311a4641e225af1b5729cc9f326bbb8100532cff9a`.
+
+The paired NCP revision keeps native/corpus inspection read-only and adds the
+separately scoped knowledge, evidence and shared-work profiles. Selected source
+passages and candidate submissions do not authorize execution or admit scientific
+evidence. Its Windows fixes cover long retained session/engineering paths and
+bounded retries of create-only corpus publication; full recording identities,
+original-byte retention and existing authority guards remain intact.
 
 Run the installed qualifiers from the product source used to build the wheel,
 using new output directories and the exact wheel files:
@@ -225,10 +235,14 @@ python -I scripts/check_acquisition_installed.py --net-wheel PATH_TO_NCP_WHEEL -
 python -I scripts/check_reference_design.py --net-wheel PATH_TO_NCP_WHEEL --output-dir NEW_DESIGN_DIRECTORY
 ```
 
-The [shared system acceptance note](https://github.com/atomtrapping/Notations-Control-Protocol/blob/fe558935452f7de699c79b7e35003e08b56b497e/docs/GAUGELINK_SYSTEM_ACCEPTANCE.md)
-records authority boundaries and reproduction. Raw local receipts are excluded
-from source publication. The Linux workflow runs genuine PTY tests; Windows
-software seams do not establish Linux driver or physical qualification. Hosted
-CI is separate from the local results and was blocked before runner startup by
-account payment/spending-limit state during this audit. No physical instrument,
-calibration, safety/EMC measurement or certification is established by these checks.
+The [shared system acceptance note](https://github.com/atomtrapping/Notations-Control-Protocol/blob/1ed585695c887601f936f2efc58cd0d59253f426/docs/GAUGELINK_SYSTEM_ACCEPTANCE.md)
+records authority boundaries and reproduction. The
+[system coherence note](https://github.com/atomtrapping/Notations-Control-Protocol/blob/1ed585695c887601f936f2efc58cd0d59253f426/docs/NCP_SYSTEM_COHERENCE.md)
+explains the knowledge/evidence/work profiles and their independent host gates.
+Raw local receipts are excluded from source publication. The Linux workflow runs
+genuine PTY tests; Windows software seams do not establish Linux driver or physical
+qualification. Hosted
+CI is separate from these local results. Earlier hosted attempts during this
+audit were blocked before runner startup by account payment/spending-limit state.
+No physical instrument, calibration, safety/EMC measurement or certification is
+established by these checks.

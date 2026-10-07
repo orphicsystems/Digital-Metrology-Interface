@@ -80,7 +80,9 @@ production qualification remain separate.
 ## Explicit private-repository CI gate
 
 The manual `pinwheel.yml` workflow checks this package against exact NCP commit
-`fe558935452f7de699c79b7e35003e08b56b497e` in `atomtrapping/Notations-Control-Protocol`. The SDK and reference workflows use the same revision. Both repositories are
+`1ed585695c887601f936f2efc58cd0d59253f426` in
+`atomtrapping/Notations-Control-Protocol`. The SDK and reference workflows use
+the same revision. Both repositories are
 private, so a maintainer must provision a narrowly scoped read-only
 `GAUGELINK_NET_READ_TOKEN` and explicitly dispatch the workflow. No token was
 created or checked by this increment; absent access fails the preflight. No
@@ -91,3 +93,11 @@ NET tests are not misrepresented as passing when NET is absent.
 
 The complete installed-pair qualification and remaining platform/physical limits
 are recorded in the [developer-kit dependency note](LINK_SBC_DEVELOPER_KIT.md#installed-dependency-qualification).
+
+The paired NCP revision includes scoped knowledge/evidence/shared-work profiles
+and Windows retained-path/publication repairs. Discovery, citations and candidate
+submissions do not grant acquisition, native execution or inspection acceptance
+authority. See the
+[shared system acceptance](https://github.com/atomtrapping/Notations-Control-Protocol/blob/1ed585695c887601f936f2efc58cd0d59253f426/docs/GAUGELINK_SYSTEM_ACCEPTANCE.md)
+and [system coherence](https://github.com/atomtrapping/Notations-Control-Protocol/blob/1ed585695c887601f936f2efc58cd0d59253f426/docs/NCP_SYSTEM_COHERENCE.md)
+notes for the tested boundaries and remaining qualification limits.
