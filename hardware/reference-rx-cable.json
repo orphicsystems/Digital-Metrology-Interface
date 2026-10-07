@@ -1,0 +1,20 @@
+{
+  "revision": "GL-RX-CANDIDATE-1",
+  "status": "PROPOSED_NOT_BUILT",
+  "scope": "Ideal connector continuity only; no voltage, timing, insulation or EMC model",
+  "adapter_mode": "RS232",
+  "nets": [["gauge.4", "adapter.2"], ["gauge.1", "adapter.5"]],
+  "source_references": [
+    {"url": "https://mark-10.com/downloads/product-downloads/manualSeries5.pdf", "locator": "section 9.5, printed page 20", "read_on": "2026-10-07"},
+    {"url": "https://www.moxa.com/Moxa/media/PDIM/S100000385/moxa-uport-1000-series-manual-9.0.pdf", "locator": "section 3, PDF page 42 of 43", "read_on": "2026-10-07"}
+  ],
+  "assumptions": [
+    "gauge is a proposed Mark-10 Series 5, not an identified instrument",
+    "adapter is a proposed Moxa UPort 1150I, not an identified device",
+    "gauge connector HD15 female mates to custom HD15 male; adapter DB9 male mates to DB9 female",
+    "nets use contact numbers, not a solder-side or mating-face drawing",
+    "all other gauge and adapter contacts remain unpopulated in this cable",
+    "shield, connector shells and USB-side ground have no modeled conductive connection; actual internal bonding is unknown",
+    "RS232 mode and Linux/ARM driver compatibility are not established by software simulation"
+  ]
+}

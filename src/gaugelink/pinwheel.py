@@ -48,8 +48,9 @@ def _source(raws):
     receipt = c.loads(raws["receipt.json"], 65536)
     captured = c.loads(raws["capture.json"], study.MAX_BYTES)
     c.keys(receipt, {"schema", "status", "boot_id", "manifest_ref", "journal_id", "chunks", "bytes", "origin", "transport",
-        "device_node", "clock", "completeness", "bytes_transmitted", "limits", "terminal_settings_restore", "profile_id", "capture_available"})
-    if receipt["status"] not in {"DURATION_BOUND_REACHED", "DISCONNECTED_OR_READ_ERROR", "DISCONNECTED_OR_EOF", "SIZE_BOUND_REACHED"}:
+        "device_node", "clock", "completeness", "bytes_transmitted", "limits", "terminal_settings_restore", "profile_id", "capture_available"}
+        | ({"acquisition"} if "acquisition" in receipt else set()))
+    if receipt["status"] not in {"DURATION_BOUND_REACHED", "DISCONNECTED_OR_READ_ERROR", "DISCONNECTED_OR_EOF", "SIZE_BOUND_REACHED", "RECORD_BOUND_REACHED", "IDLE_TIMEOUT", "CANCELLED"}:
         raise ValueError("Unsupported retained serial termination status")
     if receipt["terminal_settings_restore"] not in {"RESTORED", "FAILED_OR_DISCONNECTED"}:
         raise ValueError("Unsupported terminal-restoration declaration")
@@ -68,6 +69,7 @@ def _source(raws):
         raise ValueError("SDK receipt/profile/capture binding is inconsistent")
     c.integer(receipt["bytes_transmitted"])
     observations = decoded["observations"]
+    link_sdk.validate_acquisition_receipt(receipt,b''.join(c.unpack(row['raw'],65536) for row in observations))
     if (c.integer(receipt["chunks"]) != len(observations)
             or c.integer(receipt["bytes"]) != sum(len(c.unpack(row["raw"], 65536)) for row in observations)):
         raise ValueError("Capture byte/chunk count differs from its receipt")
@@ -89,7 +91,7 @@ def _request(spec, capture):
         raise ValueError("Require positive uncertainty objective")
     request = {"schema": study.SCHEMA, "capture": deepcopy(capture), "channel_id": "CH0",
                "calibration": deepcopy(spec["calibration"]), "model": deepcopy(spec["model"])}
-    study.decode(request)
+    study.validate_request(request)
     return request
 
 

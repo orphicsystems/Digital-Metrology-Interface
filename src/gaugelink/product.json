@@ -1,0 +1,457 @@
+{
+  "reviewed_on": "2026-10-07",
+  "boundary": "One GaugeLink product with metrology, field, machine and thermal profiles over the existing shared Link runtime. Acquisition remains observational. NCP owns evidence workflows and scientific analysis; Kernel/MCP owns native safeguards. No new controller, measurement authority, runtime or observation schema.",
+  "unknown_hardware": [
+    "instrument_model_and_capacity",
+    "instrument_serial_and_firmware",
+    "cable_and_pinout",
+    "adapter_and_isolation",
+    "board_revision",
+    "power_supply",
+    "enclosure",
+    "radio_and_antenna"
+  ],
+  "uses": {
+    "observation": "Candidate supervised measurement/evidence acquisition only. Actual hardware and installation remain unqualified.",
+    "control": "Unsupported: no writes, polling, configuration, setpoints, tare, reset, motion, heating or actuation. Protocol requests need a separately reviewed observational profile; they are not enabled here.",
+    "safety": "Unsupported: no safety shutdown, fire/gas protection, interlock, protective alarm or safety-related decision function. No SIL or PL claim.",
+    "hazardous_location": "Unsupported: no explosive-atmosphere or intrinsic-safety qualification, including associated apparatus and circuits crossing the area boundary. Ordinary-location equipment is not made suitable by receive-only software."
+  },
+  "profiles": {
+    "metrology": {
+      "label": "Metrology (original GaugeLink workload)",
+      "implementation": "SOFTWARE_SUBSET_ONLY",
+      "implemented_adapters": [
+        "gaugelink.jsonl.v1 file import",
+        "gaugelink.serial-replay.v1 file import",
+        "Mark-10 Series 5 numeric-plus-N CRLF receive-only Station profile using shared Link"
+      ],
+      "planned_inputs": [
+        "Additional gauges, scales, calipers and torque instruments through individually reviewed adapters"
+      ],
+      "missing_evidence": [
+        "Exact physical instrument/settings and cable",
+        "Electrical compatibility and installation assessment",
+        "Traceable calibration and approved measurement procedure",
+        "Actual-device capture and comparison with reference method"
+      ]
+    },
+    "field": {
+      "label": "Field evidence (formerly FieldLink)",
+      "implementation": "PLANNED_NOT_IMPLEMENTED",
+      "implemented_adapters": [],
+      "planned_inputs": [
+        "GNSS",
+        "Laser readout",
+        "Photographs",
+        "Asset and location references"
+      ],
+      "missing_evidence": [
+        "Source bytes and image originals with bounded decoders",
+        "Coordinate reference system, datum, axis order, units, height reference and transformation provenance",
+        "Source/host time and synchronization uncertainty",
+        "Asset identity, consent/access and location-data handling",
+        "Device-specific radio/laser/environmental assessment"
+      ]
+    },
+    "machine": {
+      "label": "Machine observations (formerly MachineLink)",
+      "implementation": "PLANNED_NOT_IMPLEMENTED",
+      "implemented_adapters": [],
+      "planned_inputs": [
+        "RS-232",
+        "RS-485",
+        "USB serial",
+        "Legacy DAQ",
+        "PLC/CNC observations",
+        "Modbus through a separately reviewed acquisition design"
+      ],
+      "missing_evidence": [
+        "Vendor register/protocol definitions, scaling, endian and validity rules",
+        "Passive-tap loading and isolation evidence",
+        "Any query-based read protocol requires explicit transmit authorization and reviewed function/address/rate allowlists",
+        "Source sequencing, timing and multi-source synchronization evidence",
+        "Machine owner and integrator safety/network assessment"
+      ]
+    },
+    "thermal": {
+      "label": "Thermal/environmental evidence (formerly ThermalLink or ThermoLink)",
+      "implementation": "PLANNED_NOT_IMPLEMENTED",
+      "implemented_adapters": [],
+      "planned_inputs": [
+        "Radiometric images",
+        "Temperature instrument readouts",
+        "Environmental observations"
+      ],
+      "missing_evidence": [
+        "Native radiometric source and vendor metadata; a display JPEG is not radiometric temperature data",
+        "Emissivity/reflected-temperature/transmission and environmental context when required by the method",
+        "Sensor range, calibration, response time and location",
+        "Procedure-specific uncertainty and reference comparison owned by NCP",
+        "Installation electrical/thermal/environmental assessment"
+      ]
+    }
+  },
+  "open_release_evidence": [
+    {
+      "id": "R1",
+      "owner": "Product engineering",
+      "needed": "Freeze supplied boundary, model variants, markets, manufacturer/importer roles, BOM, schematics, cables, power and radio state."
+    },
+    {
+      "id": "R2",
+      "owner": "Compliance lead and assessment laboratory",
+      "needed": "Approve classification, law applicability, exact national standard editions/amendments, test levels and deviations for each variant."
+    },
+    {
+      "id": "R3",
+      "owner": "Hardware engineering and laboratory",
+      "needed": "Safety, EMC, radio if applicable, thermal/mechanical/environmental and installed-interface reports tied to the final assembly."
+    },
+    {
+      "id": "R4",
+      "owner": "GaugeLink, shared Link and NCP owners",
+      "needed": "Reviewed software artifacts, dependency inventory, supported-OS testing, fault/recovery evidence, actual-device protocol captures and data-integrity checks."
+    },
+    {
+      "id": "R5",
+      "owner": "Metrology/procedure owner",
+      "needed": "Actual calibration chain, uncertainty, procedure and authorized decision rule; no fixture-derived physical qualification."
+    },
+    {
+      "id": "R6",
+      "owner": "Product security and manufacturer",
+      "needed": "Threat model, vulnerability intake, reporting triage, support period, update authenticity/rollback policy and retained SBOM; name accountable people before distribution."
+    },
+    {
+      "id": "R7",
+      "owner": "Manufacturer and market representative",
+      "needed": "Reviewed instructions, labels and allowed claims, conformity files/declarations and registrations as applicable, manufacturing controls and authorized release."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "CA-SAFETY",
+      "markets": [
+        "ca"
+      ],
+      "profiles": [
+        "metrology",
+        "field",
+        "machine",
+        "thermal"
+      ],
+      "kind": "binding_law_conditional",
+      "trigger": "Electrical product within provincial/territorial approval rules; Ontario is the researched example, not a Canada-wide determination.",
+      "action": "Confirm each destination AHJ and approval route for the supplied assembly. Ontario O.Reg.438/07 governs approval and use/marketing within scope. Component approvals do not qualify the complete assembly.",
+      "sources": [
+        "https://www.ontario.ca/laws/regulation/070438",
+        "https://esasafe.com/electrical-products/recognized-certification-marks/"
+      ]
+    },
+    {
+      "id": "CA-EMISSIONS",
+      "markets": [
+        "ca"
+      ],
+      "profiles": [
+        "metrology",
+        "field",
+        "machine",
+        "thermal"
+      ],
+      "kind": "regulatory_standard_conditional",
+      "trigger": "Digital apparatus or ISM equipment placed on the Canadian market.",
+      "action": "Classify against ICES-003 Issue 7 plus ICES-Gen; assess ICES-001 only where its RF-energy/ISM scope applies. Select environment/class and test final configuration; retain report and required labels.",
+      "sources": [
+        "https://ised-isde.canada.ca/site/spectrum-management-telecommunications/en/devices-and-equipment/interference-causing-equipment-standards-ices/ices-003-information-technology-equipment-including-digital-apparatus",
+        "https://ised-isde.canada.ca/site/spectrum-management-telecommunications/en/devices-and-equipment/radio-equipment-standards/category-ii-equipment-standards-list/ices-001-industrial-scientific-and-medical-ism-equipment"
+      ]
+    },
+    {
+      "id": "CA-RADIO",
+      "markets": [
+        "ca"
+      ],
+      "profiles": [
+        "metrology",
+        "field",
+        "machine",
+        "thermal"
+      ],
+      "kind": "regulatory_standard_conditional",
+      "trigger": "Radio equipment present or incorporated, including GNSS/radio functions as classified; installed configuration unknown.",
+      "action": "Review RSS-Gen (current Issue 6 and transition), technology-specific RSS, RSS-102 where applicable, certification and host/module/antenna conditions. Software NOT_USED is not evidence of absent radio hardware.",
+      "sources": [
+        "https://ised-isde.canada.ca/site/spectrum-management-telecommunications/en/devices-and-equipment/radio-equipment-standards/radio-standards-specifications-rss/rss-gen-general-requirements-compliance-radio-apparatus",
+        "https://ised-isde.canada.ca/site/spectrum-management-telecommunications/en/devices-and-equipment/radio-equipment-standards/radio-standards-specifications-rss/rss-102-radio-frequency-rf-exposure-compliance-radiocommunication-apparatus-all-frequency-bands"
+      ]
+    },
+    {
+      "id": "US-SAFETY",
+      "markets": [
+        "us"
+      ],
+      "profiles": [
+        "metrology",
+        "field",
+        "machine",
+        "thermal"
+      ],
+      "kind": "binding_law_conditional",
+      "trigger": "Electrical equipment used in workplaces within OSHA scope and installation rules of the destination AHJ.",
+      "action": "Resolve approval under 29 CFR 1910.303/1910.399 and installation requirements. Determine NRTL product/standard/site scope or other applicable approval route; no blanket approval from a component mark.",
+      "sources": [
+        "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.303",
+        "https://www.osha.gov/nationally-recognized-testing-laboratory-program/frequently-asked-questions"
+      ]
+    },
+    {
+      "id": "US-RF",
+      "markets": [
+        "us"
+      ],
+      "profiles": [
+        "metrology",
+        "field",
+        "machine",
+        "thermal"
+      ],
+      "kind": "binding_law_conditional",
+      "trigger": "Digital apparatus or intentional radiator marketed in the US.",
+      "action": "Resolve FCC Part 15 classification, exemptions if evidenced, emissions and authorization route. 15.101 provides SDoC/certification routes for digital devices; separately assess radio/module integration, RF exposure and labels if fitted.",
+      "sources": [
+        "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-A/part-15/subpart-B/section-15.101"
+      ]
+    },
+    {
+      "id": "EU-EMC",
+      "markets": [
+        "eu"
+      ],
+      "profiles": [
+        "metrology",
+        "field",
+        "machine",
+        "thermal"
+      ],
+      "kind": "binding_law_conditional",
+      "trigger": "Apparatus within EMC Directive 2014/30/EU scope, unless covered by the applicable radio regime or another exclusion.",
+      "action": "Assess emissions/immunity for intended environments; prepare technical documentation, conformity assessment, EU declaration, instructions and marking. Check harmonised references and restrictions current at release.",
+      "sources": [
+        "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32014L0030"
+      ]
+    },
+    {
+      "id": "EU-SAFETY-RADIO",
+      "markets": [
+        "eu"
+      ],
+      "profiles": [
+        "metrology",
+        "field",
+        "machine",
+        "thermal"
+      ],
+      "kind": "binding_law_conditional",
+      "trigger": "Supplied voltage boundary and radio classification determine route.",
+      "action": "LVD 2014/35/EU covers rated 50-1000 VAC or 75-1500 VDC. A 5 V-only bridge may be outside LVD; a supplied mains adapter requires separate scope review. RED 2014/53/EU safety objectives have no voltage floor. Assess receiver/transmitter and current RED cybersecurity provisions where applicable; low voltage is not a general exemption.",
+      "sources": [
+        "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32014L0035",
+        "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32014L0053"
+      ]
+    },
+    {
+      "id": "EU-MATERIALS-WASTE",
+      "markets": [
+        "eu"
+      ],
+      "profiles": [
+        "metrology",
+        "field",
+        "machine",
+        "thermal"
+      ],
+      "kind": "official_guidance_on_binding_rules",
+      "trigger": "EEE supplied in scope of RoHS 2011/65/EU and WEEE 2012/19/EU, subject to supported exclusions/exemptions.",
+      "action": "Classify final product; gather material declarations for parts/cables and applicable current exemptions. Resolve producer registration, marking and take-back per destination member state. Screen REACH and batteries separately if relevant.",
+      "sources": [
+        "https://environment.ec.europa.eu/topics/waste-and-recycling/rohs-directive_en",
+        "https://europa.eu/youreurope/business/product-rules-compliance/recycling-waste-management/weee-responsibilities/index_en.htm"
+      ]
+    },
+    {
+      "id": "EU-CRA",
+      "markets": [
+        "eu"
+      ],
+      "profiles": [
+        "metrology",
+        "field",
+        "machine",
+        "thermal"
+      ],
+      "kind": "binding_law_conditional",
+      "trigger": "Hardware/software product with digital elements made available on the EU market in CRA scope, including relevant indirect connections; private development is not evidence of market placement.",
+      "action": "Assess Regulation (EU) 2024/2847 scope and transitional rules. Article 14 reporting starts 2026-09-11; main obligations 2027-12-11. Establish accountable vulnerability/incident triage now if in scope; secure development, support period and conformity evidence remain open.",
+      "sources": [
+        "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32024R2847",
+        "https://digital-strategy.ec.europa.eu/en/policies/cra-reporting",
+        "https://digital-strategy.ec.europa.eu/en/policies/cra-summary"
+      ]
+    },
+    {
+      "id": "GB-MARKET",
+      "markets": [
+        "gb"
+      ],
+      "profiles": [
+        "metrology",
+        "field",
+        "machine",
+        "thermal"
+      ],
+      "kind": "official_guidance_on_binding_rules",
+      "trigger": "Product placed on the Great Britain market; scope depends on voltage, radio, EEE and supplied boundary.",
+      "action": "Assess EMC Regulations 2016, Electrical Equipment (Safety) Regulations 2016, Radio Equipment Regulations 2017, RoHS Regulations 2012 and WEEE duties as applicable. Current guidance recognizes CE alongside UKCA for the listed regimes; choose and document a valid route, not an automatic dual-mark claim.",
+      "sources": [
+        "https://www.gov.uk/guidance/placing-manufactured-goods-on-the-market-in-great-britain",
+        "https://www.gov.uk/government/publications/electromagnetic-compatibility-regulations-2016/electromagnetic-compatibility-regulations-2016-great-britain",
+        "https://www.gov.uk/government/publications/radio-equipment-regulations-2017/radio-equipment-regulations-2017-great-britain",
+        "https://www.gov.uk/guidance/electrical-and-electronic-equipment-eee-producer-responsibility"
+      ]
+    },
+    {
+      "id": "NI-MARKET",
+      "markets": [
+        "ni"
+      ],
+      "profiles": [
+        "metrology",
+        "field",
+        "machine",
+        "thermal"
+      ],
+      "kind": "official_guidance_on_binding_rules",
+      "trigger": "Product placed on the Northern Ireland market.",
+      "action": "Resolve applicable EU product rules under the Windsor Framework and sector guidance, plus UK-specific duties. CE is the relevant product route; CE+UKNI depends on use of a UK body where third-party assessment is mandatory. UKCA alone is not the NI route. Do not automatically copy every EU obligation to NI; confirm CRA territorial treatment separately.",
+      "sources": [
+        "https://www.gov.uk/guidance/placing-manufactured-goods-on-the-market-in-northern-ireland"
+      ]
+    },
+    {
+      "id": "STD-SAFETY",
+      "markets": [
+        "ca",
+        "us",
+        "eu",
+        "gb",
+        "ni"
+      ],
+      "profiles": [
+        "metrology",
+        "field",
+        "machine",
+        "thermal"
+      ],
+      "kind": "candidate_consensus_standard",
+      "trigger": "Final product classified as measurement/control/laboratory equipment; classification and national adoptions unresolved.",
+      "action": "Candidate IEC 61010-1:2010+AMD1:2016; CSA C22.2 No.61010-1-12 / UL61010-1 edition 3 Update 4 (CSA notice effective 2026-05-15). Consider IEC61010-2-201:2024 only if control-equipment scope applies. Assessor selects particulars, current adoptions and national differences.",
+      "sources": [
+        "https://webstore.iec.ch/en/publication/4279",
+        "https://www.csagroup.org/wp-content/uploads/MeasurementControlandLaboratoryEquipment38.pdf",
+        "https://webstore.iec.ch/en/publication/64909"
+      ]
+    },
+    {
+      "id": "STD-EMC",
+      "markets": [
+        "ca",
+        "us",
+        "eu",
+        "gb",
+        "ni"
+      ],
+      "profiles": [
+        "metrology",
+        "field",
+        "machine",
+        "thermal"
+      ],
+      "kind": "candidate_consensus_standard",
+      "trigger": "Final product in measurement/control/laboratory EMC scope.",
+      "action": "Candidate IEC61326-1:2020 with relevant particulars and national adoption. Define ports, environment, cable arrangement, operating modes and performance criteria with the laboratory. IEC publication is not automatically an EU harmonised or GB designated edition; no test-level compliance is established.",
+      "sources": [
+        "https://webstore.iec.ch/en/publication/62793"
+      ]
+    },
+    {
+      "id": "STD-SECURITY",
+      "markets": [
+        "ca",
+        "us",
+        "eu",
+        "gb",
+        "ni"
+      ],
+      "profiles": [
+        "metrology",
+        "field",
+        "machine",
+        "thermal"
+      ],
+      "kind": "candidate_standard_and_guidance",
+      "trigger": "Industrial integration or procurement security requirements, especially a future networked variant.",
+      "action": "Consider IEC62443-4-1 secure development and relevant component/system parts under a scoped assessment; use NIST SP800-82r3 as guidance. Define asset-owner/integrator responsibilities, least privilege and update/vulnerability handling. No IEC62443 security-level or certification claim.",
+      "sources": [
+        "https://webstore.iec.ch/en/publication/33615",
+        "https://www.nist.gov/publications/guide-operational-technology-ot-security"
+      ]
+    },
+    {
+      "id": "FIELD-LASER",
+      "markets": [
+        "ca",
+        "us",
+        "eu",
+        "gb",
+        "ni"
+      ],
+      "profiles": [
+        "field"
+      ],
+      "kind": "candidate_standard_and_regulatory_screen",
+      "trigger": "Field variant incorporates or modifies a laser product; importing an existing readout alone does not settle laser-product responsibility.",
+      "action": "Review IEC60825-1:2014 and national laser rules with the supplier/assessor; US FDA laser-product requirements need independent screening. Do not enable emission or inherit an OEM classification without verifying integration conditions.",
+      "sources": [
+        "https://webstore.iec.ch/en/publication/3587",
+        "https://www.fda.gov/radiation-emitting-products/home-business-and-entertainment-products/laser-products-and-instruments"
+      ]
+    },
+    {
+      "id": "INTEGRATION-SAFETY",
+      "markets": [
+        "ca",
+        "us",
+        "eu",
+        "gb",
+        "ni"
+      ],
+      "profiles": [
+        "metrology",
+        "field",
+        "machine",
+        "thermal"
+      ],
+      "kind": "excluded_use_and_conditional_future_assessment",
+      "trigger": "Safety-related reliance, machinery integration, classified locations or sector-specific deployments.",
+      "action": "Current product excludes control, safety functions and hazardous locations. Future requests require a separately authorized design and system hazard assessment. Candidate families include IEC61508 and applicable sector standards; EU machinery and ATEX rules require scope review. Machinery Regulation (EU)2023/1230 generally applies from 2027-01-20. Read-only software does not prove a non-interfering installation.",
+      "sources": [
+        "https://webstore.iec.ch/en/publication/5515",
+        "https://eur-lex.europa.eu/eli/reg/2023/1230/en",
+        "https://eur-lex.europa.eu/eli/dir/2014/34/oj",
+        "https://cse-global.com/automation/"
+      ]
+    }
+  ]
+}

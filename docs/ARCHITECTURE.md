@@ -1,8 +1,15 @@
-# GaugeLink v0 architecture
+# GaugeLink original core architecture
+
+Historical dependency-free core design. The current product consolidates four
+observational profiles under GaugeLink; see [UNIFIED_LINK](UNIFIED_LINK.md),
+[Station](STATION.md) and [market readiness](COMPLIANCE_READINESS.md). The Station
+path already uses the shared Link runtime. The original `ciw.data_sources` bridge
+described below is unavailable in the current tested Link dependency.
+
 
 ## Ownership
 
-GaugeLink is the instrument-facing member of the Notation Link family. The first implementation is a small offline capture boundary:
+GaugeLink is the unified observational Link product; this section describes its original metrology file-import core. The first implementation is a small offline capture boundary:
 
 - `adapters.py`: strict passive file acquisition and serial-recording replay.
 - `contracts.py`: explicit measurement/context fields, units, calibration declarations, and bounded nominal comparisons.
@@ -37,7 +44,7 @@ Calibration expiry is checked at the declared acquisition timestamp. The current
 
 ## Future boundaries
 
-The public Notation Link SDK should own shared NET handoff mechanics. Domain-specific adapters, instrument profiles, uncertainty declarations, and interpretation context stay with their products. GaugeLink must not become a fork of NET or another Link product's evidence engine.
+The public Notation Link SDK should own shared NET handoff mechanics. Domain-specific adapters, instrument profiles and interpretation context belong to GaugeLink profiles. GaugeLink must not become a fork of NET or introduce separate evidence engines for the planned profiles.
 
 Dashplate should present the same records and state distinctions. A UI action cannot create device authority; future control requires an independently authorized and qualified command boundary. No such boundary is included here.
 

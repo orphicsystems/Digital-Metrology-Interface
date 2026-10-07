@@ -144,9 +144,9 @@ def test_outside_nominal_limit_does_not_release_or_reject_a_part(tmp_path):
 def test_malformed_input_retains_all_bytes_without_a_prefix_mean(tmp_path):
     root = tmp_path/"malformed"
     result = station.demo(root, scenario="malformed")
-    assert result["status"] == "ANALYSIS_ERROR" and result["mean"] is None
+    assert result["status"] == "ANALYSIS_INCOMPLETE" and result["mean"] is None
     assert result["synthetic_fixture_match"] is True and result["received_bytes"] == 24
-    assert (root/"analysis-error.json").exists()
+    assert io.inspect(root/"analysis/study")["status"] == "incomplete"
     station.restore_raw(root,tmp_path/"malformed.bin")
     assert (tmp_path/"malformed.bin").read_bytes() == b"2.000 N\r\nNOT_A_READING\r\n"
 
@@ -305,7 +305,7 @@ def test_cli_dispatch_help_and_inspection(normal):
 def test_cli_malformed_run_is_a_nonzero_retained_outcome(tmp_path):
     result = subprocess.run([sys.executable,"-m","gaugelink","station","demo","--scenario","malformed",
         "--output-dir",str(tmp_path/"bad-cli")],capture_output=True,timeout=30)
-    assert result.returncode == 2 and json.loads(result.stdout)["status"] == "ANALYSIS_ERROR"
+    assert result.returncode == 2 and json.loads(result.stdout)["status"] == "ANALYSIS_INCOMPLETE"
     assert (tmp_path/"bad-cli/capture/outbox.sqlite").exists()
 
 

@@ -15,7 +15,7 @@ import time
 def _sdk():
     try:
         from ciw import link_contract as c,link_study
-        from ciw.link_serial import capture_serial
+        from ciw.link_serial import capture_serial, acquisition_limits
         from ciw.link_runtime import Authority
         from ciw.link_store import Journal,safe_path
         from ciw.link_gateway import capture
@@ -83,7 +83,30 @@ def validate_profile(profile):
     return profile
 
 
-def acquire(profile,port,outdir,*,duration_s=10,allow_read=False,allow_pty=False):
+def validate_acquisition_receipt(receipt, raw=None):
+    """Validate optional bounded-receiver metadata; legacy receipts stay readable."""
+    if 'acquisition' not in receipt:
+        return
+    c,*_=_sdk()
+    from ciw.link_serial import acquisition_limits
+    value=receipt['acquisition']
+    fields={'duration_s','max_chunks','max_bytes','max_records','idle_timeout_s'}
+    c.keys(value,fields|{'records'})
+    acquisition_limits(**{key:value[key] for key in fields})
+    c.integer(value['records'],maximum=4096)
+    if (c.integer(receipt['bytes'])>value['max_bytes'] or c.integer(receipt['chunks'])>value['max_chunks']
+            or (value['max_records'] is not None and value['records']>value['max_records'])):
+        raise ValueError('Receipt exceeds selected acquisition bounds')
+    if raw is not None and value['records']!=raw.count(b'\r\n'):
+        raise ValueError('Receipt record count differs from retained delimiters')
+    if receipt['status']=='RECORD_BOUND_REACHED' and value['records']!=value['max_records']:
+        raise ValueError('Record termination does not match the selected bound')
+    if receipt['status']=='IDLE_TIMEOUT' and value['idle_timeout_s'] is None:
+        raise ValueError('Idle termination has no selected timeout')
+
+
+def acquire(profile,port,outdir,*,duration_s=10,allow_read=False,allow_pty=False,
+            max_bytes=8192,max_chunks=64,max_records=32,idle_timeout_s=None,cancelled=None):
     c,s,capture_serial,Authority,Journal,safe_path,capture,save_new,_=_sdk()
     validate_profile(profile)
     if allow_read is not True:raise PermissionError('Explicit operator read approval is required')
@@ -92,12 +115,17 @@ def acquire(profile,port,outdir,*,duration_s=10,allow_read=False,allow_pty=False
         raise ValueError('SBC application bytes changed; prepare and review a new profile')
     if not 0 < c.finite(duration_s) <= 3600 or type(allow_pty) is not bool:
         raise ValueError('Require finite bounded duration and an explicit PTY flag')
+    from ciw.link_serial import acquisition_limits
+    acquisition_limits(duration_s=duration_s,max_bytes=max_bytes,max_chunks=max_chunks,
+        max_records=max_records,idle_timeout_s=idle_timeout_s,cancelled=cancelled)
+    c.integer(max_records,minimum=1,maximum=32)
     root=safe_path(outdir);root.mkdir(parents=True,exist_ok=False)
     save_new(root/'profile.json',profile)
     authority=Authority('gaugelink-local-operator',profile['manifest']['device_id'],frozenset({'READ'}),time.time_ns()+int((duration_s+2)*1e9))
     with Journal(root/'outbox.sqlite',create=True) as journal:
         receipt=capture_serial(port,device=profile['manifest'],journal=journal,authority=authority,channel_id='CH0',
-            baud=9600,duration_s=duration_s,allow_pty=allow_pty,context=profile['context'],procedure_ref=profile['procedure']['sha256'])
+            baud=9600,duration_s=duration_s,allow_pty=allow_pty,context=profile['context'],procedure_ref=profile['procedure']['sha256'],
+            max_bytes=max_bytes,max_chunks=max_chunks,max_records=max_records,idle_timeout_s=idle_timeout_s,cancelled=cancelled)
         # Retain an empty session receipt too. No measurement is invented.
         receipt['profile_id']=profile['profile_id']
         receipt['capture_available']=receipt['chunks']>0
@@ -116,6 +144,8 @@ def main(argv=None):
     p.add_argument('--procedure',type=Path,required=True);p.add_argument('--context',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
     p=sub.add_parser('capture');p.add_argument('profile',type=Path);p.add_argument('port');p.add_argument('--output-dir',type=Path,required=True)
     p.add_argument('--duration',type=float,default=10);p.add_argument('--allow-read',action='store_true');p.add_argument('--allow-pty',action='store_true')
+    p.add_argument('--max-bytes',type=int,default=8192);p.add_argument('--max-chunks',type=int,default=64)
+    p.add_argument('--max-records',type=int,default=32);p.add_argument('--idle-timeout',type=float)
     args=parser.parse_args(argv)
     try:
         c,_,_,_,_,_,_,save_new,read_bytes=_sdk()
@@ -125,7 +155,8 @@ def main(argv=None):
                 procedure=read_bytes(args.procedure,limit=32768),context=c.loads(read_bytes(args.context,limit=8192)))
             save_new(args.output,result)
         else:result=acquire(c.loads(read_bytes(args.profile,limit=65536)),args.port,args.output_dir,duration_s=args.duration,
-                           allow_read=args.allow_read,allow_pty=args.allow_pty)
+                           allow_read=args.allow_read,allow_pty=args.allow_pty,max_bytes=args.max_bytes,
+                           max_chunks=args.max_chunks,max_records=args.max_records,idle_timeout_s=args.idle_timeout)
         print(json.dumps(result,indent=2,allow_nan=False));return 0
     except (ValueError,KeyError,TypeError,OSError,RuntimeError,PermissionError) as exc:
         print(json.dumps({'status':'REFUSED','reason':str(exc),'physical_qualification':'not_established'}),file=sys.stderr);return 2

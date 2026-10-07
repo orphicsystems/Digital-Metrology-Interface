@@ -57,6 +57,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="gaugelink", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("station", help="Optional NET-backed force-gauge acquisition and Dashplate")
+    from .readiness import MARKETS, PROFILES, USES
+    readiness = commands.add_parser("readiness", help="Offline product/market review; never authorizes release")
+    readiness.add_argument("--market", choices=MARKETS, default="all")
+    readiness.add_argument("--profile", choices=PROFILES, default="metrology")
+    readiness.add_argument("--use", choices=USES, default="observation")
+    readiness.add_argument("--output", help="Write the report to a new file; refuse overwrite")
     demo = commands.add_parser("demo", help="Capture packaged, explicitly simulated readings")
     demo.add_argument("--journal", required=True)
     capture = commands.add_parser("capture", help="Passively import a recording file")
@@ -77,6 +83,14 @@ def main(argv: list[str] | None = None) -> int:
             item.add_argument("--net-dataset", help="Use optional installed NET to emit a native data-source artifact")
     args = parser.parse_args(argv)
     try:
+        if args.command == "readiness":
+            from .readiness import report
+            value = report(market=args.market, profile=args.profile, use=args.use)
+            if args.output:
+                write_new(args.output, canonical(value) + b"\n")
+            emit(value)
+            # No combination of selections can become a green release gate.
+            return 2
         if args.command == "adapters":
             from .adapters import ADAPTERS
             emit({"adapters": [{"id": adapter.adapter_id, "media_type": adapter.media_type,
