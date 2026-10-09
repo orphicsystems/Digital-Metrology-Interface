@@ -274,6 +274,9 @@ def initial_session(workspace: dict[str, Any]) -> dict[str, Any]:
         "exportScope": "selected-event",
         "graphFocus": default_graph_focus(workspace["models"].get(selected)),
         "playbackBySource": playback,
+        "stageId": None,
+        "graphNodeId": None,
+        "inspector": None,
         "loadError": None,
     }
 
@@ -282,10 +285,12 @@ def switch_source(session: dict[str, Any], workspace: dict[str, Any], source_id:
     failed = {row["id"]: row for row in workspace.get("failedSources", [])}
     if source_id in failed:
         return {**session, "sourceId": source_id, "graphFocus": "selection",
+                "stageId": None, "graphNodeId": None, "inspector": None,
                 "loadError": failed[source_id]["unavailableReason"]}
     if source_id not in workspace["models"]:
         raise ValueError("Unknown workspace source")
     return {**session, "sourceId": source_id, "loadError": None,
+            "stageId": None, "graphNodeId": None, "inspector": None,
             "graphFocus": default_graph_focus(workspace["models"][source_id])}
 
 
@@ -307,6 +312,9 @@ def project_workspace(workspace: dict[str, Any], session: dict[str, Any]) -> dic
             "substituted": False,
             "selectedEventId": None,
             "sourceMutated": False,
+            "stageId": None,
+            "graphNodeId": None,
+            "inspector": None,
         }
     model = workspace["models"][source_id]
     playback = session["playbackBySource"][source_id]
@@ -327,6 +335,9 @@ def project_workspace(workspace: dict[str, Any], session: dict[str, Any]) -> dic
         "primary": primary_measurement(model, event),
         "calibrationApplicability": indicated_applicability(model, event),
         "graphFocus": session.get("graphFocus") or "selection",
+        "stageId": session.get("stageId"),
+        "graphNodeId": session.get("graphNodeId"),
+        "inspector": session.get("inspector"),
         "compare": compare,
         "export": evidence_export(model, view, scope=session.get("exportScope") or "selected-event"),
         **view,

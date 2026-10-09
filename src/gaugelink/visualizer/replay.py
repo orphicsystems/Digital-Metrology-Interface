@@ -64,6 +64,11 @@ def zoom(playback: dict[str, Any], direction: str) -> dict[str, Any]:
     return {**playback, "windowSize": size}
 
 
+def reset_zoom(playback: dict[str, Any]) -> dict[str, Any]:
+    """Restore the display window to the retained visible limit. Records stay unchanged."""
+    return {**playback, "windowSize": playback["visibleLimit"]}
+
+
 def project_selection(model: dict[str, Any], playback: dict[str, Any]) -> dict[str, Any]:
     """Return the synchronized view state without mutating the source model."""
     events = model["events"]
