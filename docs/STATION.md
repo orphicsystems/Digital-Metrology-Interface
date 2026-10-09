@@ -40,6 +40,9 @@ self-contained output links retained host-receipt timing, original byte chunks,
 decoded readings and completed analysis only where those links can be established;
 ambiguous byte-to-reading spans are explicitly marked unresolved. It is a local
 inspection projection, not another evidence store or electrical/wire simulation.
+The current page is a neutral functional test shell. Its data, replay, selection,
+and component contracts are independent of the later visual design; see
+[the visualizer foundation](VISUALIZER_FOUNDATION.md).
 
 The four deterministic UI demonstrations do not require NCP and remain unmistakably
 synthetic:

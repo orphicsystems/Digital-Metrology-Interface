@@ -1,0 +1,1028 @@
+{
+  "empty": {
+    "agentUse": {
+      "confidenceAuthorizesAction": false,
+      "reason": "No retained agent request, authorization, budget, or execution trace",
+      "stages": [
+        {
+          "id": "evidence",
+          "label": "Evidence selected",
+          "state": "EMPTY"
+        },
+        {
+          "id": "proposal",
+          "label": "Operation proposed",
+          "state": "NOT_RECORDED"
+        },
+        {
+          "id": "checks",
+          "label": "Deterministic checks",
+          "state": "NOT_RECORDED"
+        },
+        {
+          "id": "execution",
+          "label": "Permitted execution",
+          "state": "NOT_AUTHORIZED"
+        },
+        {
+          "id": "result",
+          "label": "Result and provenance",
+          "state": "UNAVAILABLE"
+        }
+      ],
+      "status": "NOT_RECORDED"
+    },
+    "analysis": null,
+    "authority": {
+      "acquisition": false,
+      "analysisExecution": false,
+      "readOnly": true,
+      "reconnect": false,
+      "transmit": false
+    },
+    "diagnostics": [],
+    "events": [],
+    "health": {
+      "analysis": "UNAVAILABLE",
+      "calibration": "UNKNOWN",
+      "dataCompleteness": "NO_DATA",
+      "physicalQualification": "NOT_ESTABLISHED",
+      "transport": "BOUNDED_STOP"
+    },
+    "notes": [
+      "Deterministic software demonstration",
+      "No physical instrument, calibration, or qualification"
+    ],
+    "profile": {
+      "calibrationRef": null,
+      "channelId": "CH0",
+      "configurationId": "synthetic-profile-v1",
+      "declaredRecordFormat": "numeric_and_N_CRLF",
+      "instrument": "SYNTHETIC-SERIES5",
+      "interfaceSoftware": "synthetic-declaration-v1",
+      "procedureRef": "synthetic-fixture-v1",
+      "quantity": "force",
+      "runtimeIdentity": "synthetic-declaration-v1",
+      "sampleRef": "DEMO-COUPON-001",
+      "unit": "N"
+    },
+    "rendering": {
+      "retainedEventCount": 0,
+      "sourceDataAltered": false,
+      "visibleWindow": 240
+    },
+    "representations": {
+      "agentContext": "not generated; a remembered hash is not replayable evidence",
+      "retainedEvidence": "original bytes and retained records; this view does not rewrite them",
+      "typedAnalysis": "existing NCP result when retained; otherwise unavailable"
+    },
+    "schema": "gaugelink.behind-the-wires.v1",
+    "source": {
+      "label": "SYNTHETIC DEMONSTRATION",
+      "live": false,
+      "manifestId": null,
+      "mode": "synthetic",
+      "replay": true,
+      "runId": "synthetic-empty-v1",
+      "scenario": "empty"
+    },
+    "stages": [
+      {
+        "detail": "Read-only source",
+        "id": "instrument",
+        "label": "Instrument"
+      },
+      {
+        "detail": "Bounded receive",
+        "id": "interface",
+        "label": "GaugeLink interface"
+      },
+      {
+        "detail": "Original evidence",
+        "id": "bytes",
+        "label": "Received bytes"
+      },
+      {
+        "detail": "Declared parser",
+        "id": "decode",
+        "label": "Decode"
+      },
+      {
+        "detail": "Accept or reject",
+        "id": "validate",
+        "label": "Validation"
+      },
+      {
+        "detail": "Immutable record",
+        "id": "retain",
+        "label": "Retained measurement"
+      },
+      {
+        "detail": "Declared operations",
+        "id": "analysis",
+        "label": "NCP analysis"
+      },
+      {
+        "detail": "Read-only output",
+        "id": "report",
+        "label": "Report and inspection"
+      }
+    ],
+    "summary": {
+      "accepted": 0,
+      "animationTiming": "illustrative playback only",
+      "events": 0,
+      "recordedTimestampBasis": "synthetic fixture sequence, not recorded time",
+      "rejected": 0,
+      "status": "NO_DATA",
+      "termination": "DURATION_BOUND_REACHED",
+      "unresolved": 0
+    }
+  },
+  "interrupted": {
+    "agentUse": {
+      "confidenceAuthorizesAction": false,
+      "reason": "No retained agent request, authorization, budget, or execution trace",
+      "stages": [
+        {
+          "id": "evidence",
+          "label": "Evidence selected",
+          "state": "AVAILABLE"
+        },
+        {
+          "id": "proposal",
+          "label": "Operation proposed",
+          "state": "NOT_RECORDED"
+        },
+        {
+          "id": "checks",
+          "label": "Deterministic checks",
+          "state": "NOT_RECORDED"
+        },
+        {
+          "id": "execution",
+          "label": "Permitted execution",
+          "state": "NOT_AUTHORIZED"
+        },
+        {
+          "id": "result",
+          "label": "Result and provenance",
+          "state": "RETAINED_ANALYSIS"
+        }
+      ],
+      "status": "NOT_RECORDED"
+    },
+    "analysis": {
+      "algorithmVersion": "synthetic-declaration-v1",
+      "audit": "PASS",
+      "id": "demo-result-mean",
+      "label": "Arithmetic mean",
+      "nominalComparison": "UNKNOWN",
+      "sourceEventIds": [
+        "demo-reading-001",
+        "demo-reading-002",
+        "demo-reading-003",
+        "demo-recovery-005"
+      ],
+      "transformation": "Synthetic declared recovery example; not a physical test",
+      "uncertainty": null,
+      "unit": "N",
+      "value": 2.03
+    },
+    "authority": {
+      "acquisition": false,
+      "analysisExecution": false,
+      "readOnly": true,
+      "reconnect": false,
+      "transmit": false
+    },
+    "diagnostics": [
+      {
+        "id": "diagnostic-demo-interruption-004",
+        "index": 3,
+        "kind": "interrupted",
+        "relatedEventId": "demo-interruption-004",
+        "summary": "Illustrative synthetic transport interruption"
+      },
+      {
+        "id": "diagnostic-demo-recovery-005",
+        "index": 4,
+        "kind": "recovered",
+        "relatedEventId": "demo-recovery-005",
+        "summary": "recovered"
+      }
+    ],
+    "events": [
+      {
+        "acquisitionTime": null,
+        "analysisResultIds": [
+          "demo-result-mean"
+        ],
+        "byteCount": 9,
+        "displayPrecisionDigits": 3,
+        "error": null,
+        "id": "demo-reading-001",
+        "index": 0,
+        "instrumentResolution": null,
+        "originalToken": "2.000",
+        "originalTokenSource": "synthetic fixture declaration",
+        "path": [
+          "instrument",
+          "interface",
+          "bytes",
+          "decode",
+          "validate",
+          "retain",
+          "analysis",
+          "report"
+        ],
+        "qualityFlags": [
+          "accepted",
+          "instrument_resolution_unknown",
+          "sensor_timestamp_unknown"
+        ],
+        "rawHex": "32 2e 30 30 30 20 4e 0d 0a",
+        "rawText": "2.000 N\r\n",
+        "recordedTick": "1",
+        "recordedTime": "synthetic fixture sequence 1",
+        "sourceLink": "explicit",
+        "status": "accepted",
+        "timestampOrigin": "synthetic_fixture_sequence_not_recorded_time",
+        "unit": "N",
+        "value": 2.0
+      },
+      {
+        "acquisitionTime": null,
+        "analysisResultIds": [
+          "demo-result-mean"
+        ],
+        "byteCount": 9,
+        "displayPrecisionDigits": 3,
+        "error": null,
+        "id": "demo-reading-002",
+        "index": 1,
+        "instrumentResolution": null,
+        "originalToken": "2.020",
+        "originalTokenSource": "synthetic fixture declaration",
+        "path": [
+          "instrument",
+          "interface",
+          "bytes",
+          "decode",
+          "validate",
+          "retain",
+          "analysis",
+          "report"
+        ],
+        "qualityFlags": [
+          "accepted",
+          "instrument_resolution_unknown",
+          "sensor_timestamp_unknown"
+        ],
+        "rawHex": "32 2e 30 32 30 20 4e 0d 0a",
+        "rawText": "2.020 N\r\n",
+        "recordedTick": "2",
+        "recordedTime": "synthetic fixture sequence 2",
+        "sourceLink": "explicit",
+        "status": "accepted",
+        "timestampOrigin": "synthetic_fixture_sequence_not_recorded_time",
+        "unit": "N",
+        "value": 2.02
+      },
+      {
+        "acquisitionTime": null,
+        "analysisResultIds": [
+          "demo-result-mean"
+        ],
+        "byteCount": 9,
+        "displayPrecisionDigits": 3,
+        "error": null,
+        "id": "demo-reading-003",
+        "index": 2,
+        "instrumentResolution": null,
+        "originalToken": "2.040",
+        "originalTokenSource": "synthetic fixture declaration",
+        "path": [
+          "instrument",
+          "interface",
+          "bytes",
+          "decode",
+          "validate",
+          "retain",
+          "analysis",
+          "report"
+        ],
+        "qualityFlags": [
+          "accepted",
+          "instrument_resolution_unknown",
+          "sensor_timestamp_unknown"
+        ],
+        "rawHex": "32 2e 30 34 30 20 4e 0d 0a",
+        "rawText": "2.040 N\r\n",
+        "recordedTick": "3",
+        "recordedTime": "synthetic fixture sequence 3",
+        "sourceLink": "explicit",
+        "status": "accepted",
+        "timestampOrigin": "synthetic_fixture_sequence_not_recorded_time",
+        "unit": "N",
+        "value": 2.04
+      },
+      {
+        "acquisitionTime": null,
+        "analysisResultIds": [],
+        "byteCount": 0,
+        "displayPrecisionDigits": null,
+        "error": "Illustrative synthetic transport interruption",
+        "id": "demo-interruption-004",
+        "index": 3,
+        "instrumentResolution": null,
+        "originalToken": null,
+        "originalTokenSource": null,
+        "path": [
+          "instrument",
+          "interface",
+          "bytes"
+        ],
+        "qualityFlags": [
+          "interrupted",
+          "instrument_resolution_unknown",
+          "original_numeric_token_unknown",
+          "sensor_timestamp_unknown",
+          "diagnostic_present"
+        ],
+        "rawHex": "",
+        "rawText": "",
+        "recordedTick": "4",
+        "recordedTime": "synthetic fixture sequence 4",
+        "sourceLink": "explicit",
+        "status": "interrupted",
+        "timestampOrigin": "synthetic_fixture_sequence_not_recorded_time",
+        "unit": null,
+        "value": null
+      },
+      {
+        "acquisitionTime": null,
+        "analysisResultIds": [
+          "demo-result-mean"
+        ],
+        "byteCount": 9,
+        "displayPrecisionDigits": 3,
+        "error": null,
+        "id": "demo-recovery-005",
+        "index": 4,
+        "instrumentResolution": null,
+        "originalToken": "2.060",
+        "originalTokenSource": "synthetic fixture declaration",
+        "path": [
+          "instrument",
+          "interface",
+          "bytes",
+          "decode",
+          "validate",
+          "retain",
+          "analysis",
+          "report"
+        ],
+        "qualityFlags": [
+          "recovered",
+          "instrument_resolution_unknown",
+          "sensor_timestamp_unknown"
+        ],
+        "rawHex": "32 2e 30 36 30 20 4e 0d 0a",
+        "rawText": "2.060 N\r\n",
+        "recordedTick": "5",
+        "recordedTime": "synthetic fixture sequence 5",
+        "sourceLink": "explicit",
+        "status": "recovered",
+        "timestampOrigin": "synthetic_fixture_sequence_not_recorded_time",
+        "unit": "N",
+        "value": 2.06
+      }
+    ],
+    "health": {
+      "analysis": "AVAILABLE",
+      "calibration": "UNKNOWN",
+      "dataCompleteness": "NOT_ESTABLISHED",
+      "physicalQualification": "NOT_ESTABLISHED",
+      "transport": "FAULT"
+    },
+    "notes": [
+      "Deterministic software demonstration",
+      "No physical instrument, calibration, or qualification"
+    ],
+    "profile": {
+      "calibrationRef": null,
+      "channelId": "CH0",
+      "configurationId": "synthetic-profile-v1",
+      "declaredRecordFormat": "numeric_and_N_CRLF",
+      "instrument": "SYNTHETIC-SERIES5",
+      "interfaceSoftware": "synthetic-declaration-v1",
+      "procedureRef": "synthetic-fixture-v1",
+      "quantity": "force",
+      "runtimeIdentity": "synthetic-declaration-v1",
+      "sampleRef": "DEMO-COUPON-001",
+      "unit": "N"
+    },
+    "rendering": {
+      "retainedEventCount": 5,
+      "sourceDataAltered": false,
+      "visibleWindow": 240
+    },
+    "representations": {
+      "agentContext": "not generated; a remembered hash is not replayable evidence",
+      "retainedEvidence": "original bytes and retained records; this view does not rewrite them",
+      "typedAnalysis": "existing NCP result when retained; otherwise unavailable"
+    },
+    "schema": "gaugelink.behind-the-wires.v1",
+    "source": {
+      "label": "SYNTHETIC DEMONSTRATION",
+      "live": false,
+      "manifestId": null,
+      "mode": "synthetic",
+      "replay": true,
+      "runId": "synthetic-interrupted-v1",
+      "scenario": "interrupted"
+    },
+    "stages": [
+      {
+        "detail": "Read-only source",
+        "id": "instrument",
+        "label": "Instrument"
+      },
+      {
+        "detail": "Bounded receive",
+        "id": "interface",
+        "label": "GaugeLink interface"
+      },
+      {
+        "detail": "Original evidence",
+        "id": "bytes",
+        "label": "Received bytes"
+      },
+      {
+        "detail": "Declared parser",
+        "id": "decode",
+        "label": "Decode"
+      },
+      {
+        "detail": "Accept or reject",
+        "id": "validate",
+        "label": "Validation"
+      },
+      {
+        "detail": "Immutable record",
+        "id": "retain",
+        "label": "Retained measurement"
+      },
+      {
+        "detail": "Declared operations",
+        "id": "analysis",
+        "label": "NCP analysis"
+      },
+      {
+        "detail": "Read-only output",
+        "id": "report",
+        "label": "Report and inspection"
+      }
+    ],
+    "summary": {
+      "accepted": 4,
+      "animationTiming": "illustrative playback only",
+      "events": 5,
+      "recordedTimestampBasis": "synthetic fixture sequence, not recorded time",
+      "rejected": 0,
+      "status": "COMPLETE",
+      "termination": "DISCONNECTED_OR_READ_ERROR",
+      "unresolved": 0
+    }
+  },
+  "malformed": {
+    "agentUse": {
+      "confidenceAuthorizesAction": false,
+      "reason": "No retained agent request, authorization, budget, or execution trace",
+      "stages": [
+        {
+          "id": "evidence",
+          "label": "Evidence selected",
+          "state": "AVAILABLE"
+        },
+        {
+          "id": "proposal",
+          "label": "Operation proposed",
+          "state": "NOT_RECORDED"
+        },
+        {
+          "id": "checks",
+          "label": "Deterministic checks",
+          "state": "NOT_RECORDED"
+        },
+        {
+          "id": "execution",
+          "label": "Permitted execution",
+          "state": "NOT_AUTHORIZED"
+        },
+        {
+          "id": "result",
+          "label": "Result and provenance",
+          "state": "UNAVAILABLE"
+        }
+      ],
+      "status": "NOT_RECORDED"
+    },
+    "analysis": null,
+    "authority": {
+      "acquisition": false,
+      "analysisExecution": false,
+      "readOnly": true,
+      "reconnect": false,
+      "transmit": false
+    },
+    "diagnostics": [
+      {
+        "id": "diagnostic-demo-reading-002",
+        "index": 1,
+        "kind": "rejected",
+        "relatedEventId": "demo-reading-002",
+        "summary": "Malformed reading; retained but not analysed"
+      }
+    ],
+    "events": [
+      {
+        "acquisitionTime": null,
+        "analysisResultIds": [],
+        "byteCount": 9,
+        "displayPrecisionDigits": 3,
+        "error": null,
+        "id": "demo-reading-001",
+        "index": 0,
+        "instrumentResolution": null,
+        "originalToken": "2.000",
+        "originalTokenSource": "synthetic fixture declaration",
+        "path": [
+          "instrument",
+          "interface",
+          "bytes",
+          "decode",
+          "validate",
+          "retain",
+          "analysis",
+          "report"
+        ],
+        "qualityFlags": [
+          "accepted",
+          "instrument_resolution_unknown",
+          "sensor_timestamp_unknown"
+        ],
+        "rawHex": "32 2e 30 30 30 20 4e 0d 0a",
+        "rawText": "2.000 N\r\n",
+        "recordedTick": "1",
+        "recordedTime": "synthetic fixture sequence 1",
+        "sourceLink": "explicit",
+        "status": "accepted",
+        "timestampOrigin": "synthetic_fixture_sequence_not_recorded_time",
+        "unit": "N",
+        "value": 2.0
+      },
+      {
+        "acquisitionTime": null,
+        "analysisResultIds": [],
+        "byteCount": 15,
+        "displayPrecisionDigits": null,
+        "error": "Malformed reading; retained but not analysed",
+        "id": "demo-reading-002",
+        "index": 1,
+        "instrumentResolution": null,
+        "originalToken": null,
+        "originalTokenSource": null,
+        "path": [
+          "instrument",
+          "interface",
+          "bytes",
+          "decode",
+          "validate"
+        ],
+        "qualityFlags": [
+          "rejected",
+          "instrument_resolution_unknown",
+          "original_numeric_token_unknown",
+          "sensor_timestamp_unknown",
+          "diagnostic_present"
+        ],
+        "rawHex": "4e 4f 54 5f 41 5f 52 45 41 44 49 4e 47 0d 0a",
+        "rawText": "NOT_A_READING\r\n",
+        "recordedTick": "2",
+        "recordedTime": "synthetic fixture sequence 2",
+        "sourceLink": "explicit",
+        "status": "rejected",
+        "timestampOrigin": "synthetic_fixture_sequence_not_recorded_time",
+        "unit": null,
+        "value": null
+      }
+    ],
+    "health": {
+      "analysis": "UNAVAILABLE",
+      "calibration": "UNKNOWN",
+      "dataCompleteness": "NOT_ESTABLISHED",
+      "physicalQualification": "NOT_ESTABLISHED",
+      "transport": "BOUNDED_STOP"
+    },
+    "notes": [
+      "Deterministic software demonstration",
+      "No physical instrument, calibration, or qualification"
+    ],
+    "profile": {
+      "calibrationRef": null,
+      "channelId": "CH0",
+      "configurationId": "synthetic-profile-v1",
+      "declaredRecordFormat": "numeric_and_N_CRLF",
+      "instrument": "SYNTHETIC-SERIES5",
+      "interfaceSoftware": "synthetic-declaration-v1",
+      "procedureRef": "synthetic-fixture-v1",
+      "quantity": "force",
+      "runtimeIdentity": "synthetic-declaration-v1",
+      "sampleRef": "DEMO-COUPON-001",
+      "unit": "N"
+    },
+    "rendering": {
+      "retainedEventCount": 2,
+      "sourceDataAltered": false,
+      "visibleWindow": 240
+    },
+    "representations": {
+      "agentContext": "not generated; a remembered hash is not replayable evidence",
+      "retainedEvidence": "original bytes and retained records; this view does not rewrite them",
+      "typedAnalysis": "existing NCP result when retained; otherwise unavailable"
+    },
+    "schema": "gaugelink.behind-the-wires.v1",
+    "source": {
+      "label": "SYNTHETIC DEMONSTRATION",
+      "live": false,
+      "manifestId": null,
+      "mode": "synthetic",
+      "replay": true,
+      "runId": "synthetic-malformed-v1",
+      "scenario": "malformed"
+    },
+    "stages": [
+      {
+        "detail": "Read-only source",
+        "id": "instrument",
+        "label": "Instrument"
+      },
+      {
+        "detail": "Bounded receive",
+        "id": "interface",
+        "label": "GaugeLink interface"
+      },
+      {
+        "detail": "Original evidence",
+        "id": "bytes",
+        "label": "Received bytes"
+      },
+      {
+        "detail": "Declared parser",
+        "id": "decode",
+        "label": "Decode"
+      },
+      {
+        "detail": "Accept or reject",
+        "id": "validate",
+        "label": "Validation"
+      },
+      {
+        "detail": "Immutable record",
+        "id": "retain",
+        "label": "Retained measurement"
+      },
+      {
+        "detail": "Declared operations",
+        "id": "analysis",
+        "label": "NCP analysis"
+      },
+      {
+        "detail": "Read-only output",
+        "id": "report",
+        "label": "Report and inspection"
+      }
+    ],
+    "summary": {
+      "accepted": 1,
+      "animationTiming": "illustrative playback only",
+      "events": 2,
+      "recordedTimestampBasis": "synthetic fixture sequence, not recorded time",
+      "rejected": 1,
+      "status": "ANALYSIS_INCOMPLETE",
+      "termination": "DURATION_BOUND_REACHED",
+      "unresolved": 0
+    }
+  },
+  "normal": {
+    "agentUse": {
+      "confidenceAuthorizesAction": false,
+      "reason": "No retained agent request, authorization, budget, or execution trace",
+      "stages": [
+        {
+          "id": "evidence",
+          "label": "Evidence selected",
+          "state": "AVAILABLE"
+        },
+        {
+          "id": "proposal",
+          "label": "Operation proposed",
+          "state": "NOT_RECORDED"
+        },
+        {
+          "id": "checks",
+          "label": "Deterministic checks",
+          "state": "NOT_RECORDED"
+        },
+        {
+          "id": "execution",
+          "label": "Permitted execution",
+          "state": "NOT_AUTHORIZED"
+        },
+        {
+          "id": "result",
+          "label": "Result and provenance",
+          "state": "RETAINED_ANALYSIS"
+        }
+      ],
+      "status": "NOT_RECORDED"
+    },
+    "analysis": {
+      "algorithmVersion": "synthetic-declaration-v1",
+      "audit": "PASS",
+      "id": "demo-result-mean",
+      "label": "Arithmetic mean",
+      "nominalComparison": "WITHIN",
+      "sourceEventIds": [
+        "demo-reading-001",
+        "demo-reading-002",
+        "demo-reading-003",
+        "demo-reading-004"
+      ],
+      "transformation": "NCP retained arithmetic mean",
+      "uncertainty": null,
+      "unit": "N",
+      "value": 2.03
+    },
+    "authority": {
+      "acquisition": false,
+      "analysisExecution": false,
+      "readOnly": true,
+      "reconnect": false,
+      "transmit": false
+    },
+    "diagnostics": [],
+    "events": [
+      {
+        "acquisitionTime": null,
+        "analysisResultIds": [
+          "demo-result-mean"
+        ],
+        "byteCount": 9,
+        "displayPrecisionDigits": 3,
+        "error": null,
+        "id": "demo-reading-001",
+        "index": 0,
+        "instrumentResolution": null,
+        "originalToken": "2.000",
+        "originalTokenSource": "synthetic fixture declaration",
+        "path": [
+          "instrument",
+          "interface",
+          "bytes",
+          "decode",
+          "validate",
+          "retain",
+          "analysis",
+          "report"
+        ],
+        "qualityFlags": [
+          "accepted",
+          "instrument_resolution_unknown",
+          "sensor_timestamp_unknown"
+        ],
+        "rawHex": "32 2e 30 30 30 20 4e 0d 0a",
+        "rawText": "2.000 N\r\n",
+        "recordedTick": "1",
+        "recordedTime": "synthetic fixture sequence 1",
+        "sourceLink": "explicit",
+        "status": "accepted",
+        "timestampOrigin": "synthetic_fixture_sequence_not_recorded_time",
+        "unit": "N",
+        "value": 2.0
+      },
+      {
+        "acquisitionTime": null,
+        "analysisResultIds": [
+          "demo-result-mean"
+        ],
+        "byteCount": 9,
+        "displayPrecisionDigits": 3,
+        "error": null,
+        "id": "demo-reading-002",
+        "index": 1,
+        "instrumentResolution": null,
+        "originalToken": "2.020",
+        "originalTokenSource": "synthetic fixture declaration",
+        "path": [
+          "instrument",
+          "interface",
+          "bytes",
+          "decode",
+          "validate",
+          "retain",
+          "analysis",
+          "report"
+        ],
+        "qualityFlags": [
+          "accepted",
+          "instrument_resolution_unknown",
+          "sensor_timestamp_unknown"
+        ],
+        "rawHex": "32 2e 30 32 30 20 4e 0d 0a",
+        "rawText": "2.020 N\r\n",
+        "recordedTick": "2",
+        "recordedTime": "synthetic fixture sequence 2",
+        "sourceLink": "explicit",
+        "status": "accepted",
+        "timestampOrigin": "synthetic_fixture_sequence_not_recorded_time",
+        "unit": "N",
+        "value": 2.02
+      },
+      {
+        "acquisitionTime": null,
+        "analysisResultIds": [
+          "demo-result-mean"
+        ],
+        "byteCount": 9,
+        "displayPrecisionDigits": 3,
+        "error": null,
+        "id": "demo-reading-003",
+        "index": 2,
+        "instrumentResolution": null,
+        "originalToken": "2.040",
+        "originalTokenSource": "synthetic fixture declaration",
+        "path": [
+          "instrument",
+          "interface",
+          "bytes",
+          "decode",
+          "validate",
+          "retain",
+          "analysis",
+          "report"
+        ],
+        "qualityFlags": [
+          "accepted",
+          "instrument_resolution_unknown",
+          "sensor_timestamp_unknown"
+        ],
+        "rawHex": "32 2e 30 34 30 20 4e 0d 0a",
+        "rawText": "2.040 N\r\n",
+        "recordedTick": "3",
+        "recordedTime": "synthetic fixture sequence 3",
+        "sourceLink": "explicit",
+        "status": "accepted",
+        "timestampOrigin": "synthetic_fixture_sequence_not_recorded_time",
+        "unit": "N",
+        "value": 2.04
+      },
+      {
+        "acquisitionTime": null,
+        "analysisResultIds": [
+          "demo-result-mean"
+        ],
+        "byteCount": 9,
+        "displayPrecisionDigits": 3,
+        "error": null,
+        "id": "demo-reading-004",
+        "index": 3,
+        "instrumentResolution": null,
+        "originalToken": "2.060",
+        "originalTokenSource": "synthetic fixture declaration",
+        "path": [
+          "instrument",
+          "interface",
+          "bytes",
+          "decode",
+          "validate",
+          "retain",
+          "analysis",
+          "report"
+        ],
+        "qualityFlags": [
+          "accepted",
+          "instrument_resolution_unknown",
+          "sensor_timestamp_unknown"
+        ],
+        "rawHex": "32 2e 30 36 30 20 4e 0d 0a",
+        "rawText": "2.060 N\r\n",
+        "recordedTick": "4",
+        "recordedTime": "synthetic fixture sequence 4",
+        "sourceLink": "explicit",
+        "status": "accepted",
+        "timestampOrigin": "synthetic_fixture_sequence_not_recorded_time",
+        "unit": "N",
+        "value": 2.06
+      }
+    ],
+    "health": {
+      "analysis": "AVAILABLE",
+      "calibration": "UNKNOWN",
+      "dataCompleteness": "NOT_ESTABLISHED",
+      "physicalQualification": "NOT_ESTABLISHED",
+      "transport": "BOUNDED_STOP"
+    },
+    "notes": [
+      "Deterministic software demonstration",
+      "No physical instrument, calibration, or qualification"
+    ],
+    "profile": {
+      "calibrationRef": null,
+      "channelId": "CH0",
+      "configurationId": "synthetic-profile-v1",
+      "declaredRecordFormat": "numeric_and_N_CRLF",
+      "instrument": "SYNTHETIC-SERIES5",
+      "interfaceSoftware": "synthetic-declaration-v1",
+      "procedureRef": "synthetic-fixture-v1",
+      "quantity": "force",
+      "runtimeIdentity": "synthetic-declaration-v1",
+      "sampleRef": "DEMO-COUPON-001",
+      "unit": "N"
+    },
+    "rendering": {
+      "retainedEventCount": 4,
+      "sourceDataAltered": false,
+      "visibleWindow": 240
+    },
+    "representations": {
+      "agentContext": "not generated; a remembered hash is not replayable evidence",
+      "retainedEvidence": "original bytes and retained records; this view does not rewrite them",
+      "typedAnalysis": "existing NCP result when retained; otherwise unavailable"
+    },
+    "schema": "gaugelink.behind-the-wires.v1",
+    "source": {
+      "label": "SYNTHETIC DEMONSTRATION",
+      "live": false,
+      "manifestId": null,
+      "mode": "synthetic",
+      "replay": true,
+      "runId": "synthetic-normal-v1",
+      "scenario": "normal"
+    },
+    "stages": [
+      {
+        "detail": "Read-only source",
+        "id": "instrument",
+        "label": "Instrument"
+      },
+      {
+        "detail": "Bounded receive",
+        "id": "interface",
+        "label": "GaugeLink interface"
+      },
+      {
+        "detail": "Original evidence",
+        "id": "bytes",
+        "label": "Received bytes"
+      },
+      {
+        "detail": "Declared parser",
+        "id": "decode",
+        "label": "Decode"
+      },
+      {
+        "detail": "Accept or reject",
+        "id": "validate",
+        "label": "Validation"
+      },
+      {
+        "detail": "Immutable record",
+        "id": "retain",
+        "label": "Retained measurement"
+      },
+      {
+        "detail": "Declared operations",
+        "id": "analysis",
+        "label": "NCP analysis"
+      },
+      {
+        "detail": "Read-only output",
+        "id": "report",
+        "label": "Report and inspection"
+      }
+    ],
+    "summary": {
+      "accepted": 4,
+      "animationTiming": "illustrative playback only",
+      "events": 4,
+      "recordedTimestampBasis": "synthetic fixture sequence, not recorded time",
+      "rejected": 0,
+      "status": "COMPLETE",
+      "termination": "DURATION_BOUND_REACHED",
+      "unresolved": 0
+    }
+  }
+}

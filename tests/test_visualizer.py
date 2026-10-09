@@ -57,6 +57,59 @@ def test_normal_events_and_result_share_stable_evidence_ids():
     assert b".toFixed(" not in visualizer.render(model)
 
 
+def test_playback_contract_matches_the_neutral_shell(tmp_path):
+    contract = json.loads((Path(__file__).parent / "playback-contract.json").read_text())
+    state = visualizer.initial_playback(contract["eventCount"], visible_limit=contract["visibleLimit"])
+    for step in contract["steps"]:
+        if step["operation"] == "select":
+            state = visualizer.select(state, step["argument"])
+        elif step["operation"] == "zoom-in":
+            state = visualizer.zoom(state, "in")
+        elif step["operation"] == "zoom-out":
+            state = visualizer.zoom(state, "out")
+        elif step["operation"] == "advance":
+            state = visualizer.advance(state)
+        start, end = visualizer.visible_bounds(state)
+        assert (state["index"], state["playing"], state["windowSize"], start, end) == (
+            step["index"], step["playing"], step["windowSize"], step["start"], step["end"])
+    completed = subprocess.run(["node", "tests/replay_contract.js"], capture_output=True, timeout=20)
+    assert completed.returncode == 0, completed.stderr.decode()
+
+
+def test_selection_synchronizes_views_without_mutating_evidence():
+    model = visualizer.synthetic_model("interrupted")
+    before = json.dumps(model["events"])
+    playback = visualizer.select(visualizer.initial_playback(len(model["events"])), 3)
+    projected = visualizer.project_selection(model, playback)
+    assert projected["selectedEventId"] == "demo-interruption-004"
+    assert projected["diagnosticEventId"] == "demo-interruption-004"
+    assert projected["analysisLink"] is False
+    assert projected["agentExecution"] == "NOT_RECORDED"
+    assert projected["sourceMutated"] is False
+    assert json.dumps(model["events"]) == before
+    assert [row["kind"] for row in model["diagnostics"]] == ["interrupted", "recovered"]
+    assert model["agentUse"]["confidenceAuthorizesAction"] is False
+    assert model["agentUse"]["stages"][-2]["state"] == "NOT_AUTHORIZED"
+
+
+def test_checked_in_samples_match_the_deterministic_models():
+    samples = json.loads((Path(__file__).parents[1] / "src/gaugelink/fixtures/visualizer-samples.json").read_text())
+    assert set(samples) == set(visualizer.SCENARIOS)
+    assert all(samples[name] == visualizer.synthetic_model(name) for name in visualizer.SCENARIOS)
+
+
+def test_neutral_shell_uses_replaceable_tokens_and_components():
+    raw = visualizer.render(visualizer.synthetic_model("normal"))
+    assert b"--color-canvas" in raw and b"data-component=\"measurement-trace\"" in raw
+    assert b"data-component=\"diagnostic-timeline\"" in raw and b"data-component=\"agent-use\"" in raw
+    assert b"#42d9d2" not in raw and b"radial-gradient" not in raw and b".toFixed(" not in raw
+    inventory = visualizer.component_inventory()
+    assert inventory["shell"] == "neutral-test" and "color-accent" in inventory["tokens"]
+    assert {item["id"] for item in inventory["components"]} >= {
+        "measurement-trace", "processing-map", "evidence-inspector", "provenance",
+        "diagnostic-timeline", "agent-use"}
+
+
 def test_large_retained_receipt_tick_remains_an_exact_string():
     event = visualizer._event("retained", 0, b"1 N\r\n", value=1.0, unit="N",
                               tick=2**53 + 1)
@@ -97,8 +150,9 @@ def test_script_embedding_cannot_be_terminated_by_untrusted_text():
     model = visualizer.synthetic_model("normal")
     model["events"][0]["rawText"] = "</script><script>alert(1)</script>"
     model["events"][0]["id"] = '"><img src=x onerror=alert(2)>'
+    model["analysis"]["sourceEventIds"][0] = model["events"][0]["id"]
     raw = visualizer.render(model)
-    assert raw.count(b"</script>") == 2  # view-model and application script
+    assert raw.count(b"</script>") == 3  # view-model, replay core, and shell
     assert b"</script><script>alert" not in raw
     assert embedded(raw)["events"][0]["rawText"].startswith("</script>")
     assert b"function esc(v)" in raw and b"&amp;" in raw and b"&#39;" in raw
@@ -122,6 +176,7 @@ def test_long_projection_uses_bounded_rendering_without_dropping_model_events():
         row = deepcopy(template)
         row.update(id=f"long-{index:04}", index=index, value=float(index % 17))
         model["events"].append(row)
+    model["analysis"]["sourceEventIds"] = [row["id"] for row in model["events"]]
     model["summary"]["events"] = len(model["events"])
     model["rendering"]["retainedEventCount"] = len(model["events"])
     projected = embedded(visualizer.render(model))
