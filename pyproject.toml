@@ -9,6 +9,9 @@ description = "Offline-first instrument capture and traceable measurement eviden
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+test = ["pytest==9.0.2"]
+
 [project.scripts]
 gaugelink = "gaugelink.cli:main"
 

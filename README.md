@@ -77,8 +77,8 @@ Preserve host receipt timestamps as host receipt timestamps; they are not instru
 The dependency-free capture core can be installed and checked without NCP:
 
 ```sh
-python -m pip install .
-python -m unittest discover -s tests -v
+python -m pip install '.[test]'
+python -m pytest -q tests
 python -m compileall -q src tests
 ```
 
