@@ -161,7 +161,7 @@ this language.
 - [x] Every token above has a Figma variable
 - [x] Every component above is present on `8:15`
 - [x] Fonts are license-verified SIL OFL faces, named only, not bundled or fetched
-- [ ] Implementation screenshots are compared at desktop and 360–400 px
+- [x] Implementation screenshots are compared at desktop and 360–400 px
 - [x] Numerical tests remain separate from visual regression
 - [x] Acquisition controls stay disabled in the inspection shell
 - [x] No synthetic substitution after a retained-source failure
