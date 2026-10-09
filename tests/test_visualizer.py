@@ -48,11 +48,20 @@ def test_normal_events_and_result_share_stable_evidence_ids():
     assert [row["originalToken"] for row in model["events"]] == ["2.000", "2.020", "2.040", "2.060"]
     assert all(row["displayPrecisionDigits"] == 3 for row in model["events"])
     assert all(row["instrumentResolution"] is None for row in model["events"])
-    assert all(row["timestampOrigin"] == "host_monotonic_chunk_receipt_not_sensor_sample"
+    assert all(row["timestampOrigin"] == "synthetic_fixture_sequence_not_recorded_time"
+               for row in model["events"])
+    assert all(row["recordedTime"].startswith("synthetic fixture sequence ")
                for row in model["events"])
     assert model["profile"]["configurationId"] == "synthetic-profile-v1"
     assert model["profile"]["declaredRecordFormat"] == "numeric_and_N_CRLF"
     assert b".toFixed(" not in visualizer.render(model)
+
+
+def test_large_retained_receipt_tick_remains_an_exact_string():
+    event = visualizer._event("retained", 0, b"1 N\r\n", value=1.0, unit="N",
+                              tick=2**53 + 1)
+    assert event["recordedTick"] == "9007199254740993"
+    assert event["timestampOrigin"] == "host_monotonic_chunk_receipt_not_sensor_sample"
 
 
 def test_failure_and_empty_states_do_not_invent_analysis():

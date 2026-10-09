@@ -41,7 +41,8 @@ def _event(event_id: str, index: int, raw: bytes, *, value: float | None = None,
            unit: str | None = None, status: str = "accepted", tick: int | None = None,
            error: str | None = None, path: tuple[str, ...] | None = None,
            original_token: str | None = None,
-           original_token_source: str | None = None) -> dict[str, Any]:
+           original_token_source: str | None = None,
+           timestamp_origin: str = "host_monotonic_chunk_receipt_not_sensor_sample") -> dict[str, Any]:
     if path is None:
         path = tuple(stage[0] for stage in STAGES)
         if status != "accepted":
@@ -59,15 +60,17 @@ def _event(event_id: str, index: int, raw: bytes, *, value: float | None = None,
         "displayPrecisionDigits": _display_precision(original_token),
         "instrumentResolution": None,
         "status": status,
-        "recordedTime": None if tick is None else f"host receipt tick {tick}",
+        "recordedTime": (None if tick is None else
+                         f"synthetic fixture sequence {tick}" if timestamp_origin.startswith("synthetic_")
+                         else f"host receipt tick {tick}"),
         # Host ticks routinely exceed JavaScript's safe integer range.
         "recordedTick": None if tick is None else str(tick),
-        "timestampOrigin": "host_monotonic_chunk_receipt_not_sensor_sample",
+        "timestampOrigin": timestamp_origin,
         "acquisitionTime": None,
         "error": error,
         "path": list(path),
         "sourceLink": "explicit" if tick is not None else "synthetic fixture mapping",
-        "qualityFlags": [status, "sensor_timestamp_unknown", "instrument_resolution_unknown"],
+        "qualityFlags": [status, "instrument_resolution_unknown"],
         "analysisResultIds": [],
     }
 
@@ -86,8 +89,9 @@ def synthetic_model(scenario: str) -> dict[str, Any]:
             token = f"{value:.3f}"
             events.append(_event(f"demo-reading-{index + 1:03}", index,
                                  f"{token} N\r\n".encode(), value=value, unit="N",
-                                 tick=9007199254741000 + index, original_token=token,
-                                 original_token_source="synthetic fixture declaration"))
+                                 tick=index + 1, original_token=token,
+                                 original_token_source="synthetic fixture declaration",
+                                 timestamp_origin="synthetic_fixture_sequence_not_recorded_time"))
         analysis = {"id": "demo-result-mean", "label": "Arithmetic mean", "value": 2.03, "unit": "N",
                     "sourceEventIds": [row["id"] for row in events],
                     "transformation": "NCP retained arithmetic mean", "algorithmVersion": "synthetic-declaration-v1",
@@ -95,10 +99,12 @@ def synthetic_model(scenario: str) -> dict[str, Any]:
     elif scenario == "malformed":
         events = [
             _event("demo-reading-001", 0, b"2.000 N\r\n", value=2.0, unit="N",
-                   tick=9007199254741000, original_token="2.000",
-                   original_token_source="synthetic fixture declaration"),
+                   tick=1, original_token="2.000",
+                   original_token_source="synthetic fixture declaration",
+                   timestamp_origin="synthetic_fixture_sequence_not_recorded_time"),
             _event("demo-reading-002", 1, b"NOT_A_READING\r\n", status="rejected",
-                   tick=9007199254741001, error="Malformed reading; retained but not analysed"),
+                   tick=2, error="Malformed reading; retained but not analysed",
+                   timestamp_origin="synthetic_fixture_sequence_not_recorded_time"),
         ]
         state = "ANALYSIS_INCOMPLETE"
     elif scenario == "interrupted":
@@ -106,15 +112,18 @@ def synthetic_model(scenario: str) -> dict[str, Any]:
             token = f"{value:.3f}"
             events.append(_event(f"demo-reading-{index + 1:03}", index,
                                  f"{token} N\r\n".encode(), value=value, unit="N",
-                                 tick=9007199254741000 + index, original_token=token,
-                                 original_token_source="synthetic fixture declaration"))
+                                 tick=index + 1, original_token=token,
+                                 original_token_source="synthetic fixture declaration",
+                                 timestamp_origin="synthetic_fixture_sequence_not_recorded_time"))
         events.append(_event("demo-interruption-004", 3, b"", status="interrupted",
-                             tick=9007199254741003, error="Recorded transport interruption",
-                             path=("instrument", "interface", "bytes")))
+                             tick=4, error="Illustrative synthetic transport interruption",
+                             path=("instrument", "interface", "bytes"),
+                             timestamp_origin="synthetic_fixture_sequence_not_recorded_time"))
         events.append(_event("demo-recovery-005", 4, b"2.060 N\r\n", value=2.06, unit="N",
-                             status="recovered", tick=9007199254741004,
+                             status="recovered", tick=5,
                              path=tuple(stage[0] for stage in STAGES), original_token="2.060",
-                             original_token_source="synthetic fixture declaration"))
+                             original_token_source="synthetic fixture declaration",
+                             timestamp_origin="synthetic_fixture_sequence_not_recorded_time"))
         termination = "DISCONNECTED_OR_READ_ERROR"
         transport = "FAULT"
         analysis = {"id": "demo-result-mean", "label": "Arithmetic mean", "value": 2.03, "unit": "N",
@@ -154,6 +163,10 @@ def _model(*, mode: str, scenario: str | None, run_id: str, manifest_id: str | N
                 row["analysisResultIds"] = [analysis["id"]]
         if row["originalToken"] is None:
             row["qualityFlags"].append("original_numeric_token_unknown")
+        if row["acquisitionTime"] is None:
+            row["qualityFlags"].append("sensor_timestamp_unknown")
+        else:
+            row["qualityFlags"].append("sensor_timestamp_recorded")
         if "unresolved" in row["sourceLink"] or "spans unknown" in row["sourceLink"]:
             row["qualityFlags"].append("raw_reading_link_unresolved")
         if row["error"] is not None:
@@ -177,7 +190,9 @@ def _model(*, mode: str, scenario: str | None, run_id: str, manifest_id: str | N
             "accepted": accepted,
             "rejected": rejected,
             "unresolved": sum(row["status"] == "unlinked" for row in events),
-            "recordedTimestampBasis": "host receipt tick, not sensor acquisition time",
+            "recordedTimestampBasis": ("synthetic fixture sequence, not recorded time"
+                                       if mode == "synthetic"
+                                       else "host receipt tick, not sensor acquisition time"),
             "animationTiming": "illustrative playback only",
         },
         "stages": [{"id": key, "label": label, "detail": detail} for key, label, detail in STAGES],
@@ -262,8 +277,13 @@ def _retained_events(root: Path, status: str) -> tuple[list[dict[str, Any]], dic
                     error=("Decoded measurement cannot be uniquely linked to retained bytes: "
                            f"{len(sources)} chunks share this receipt tick"),
                     path=("decode", "validate", "retain", "analysis", "report"),
+                    original_token=(row.get("original_token")
+                                    if type(row.get("original_token")) is str else None),
+                    original_token_source=("NCP decoded row"
+                                           if type(row.get("original_token")) is str else None),
                 ))
                 events[-1]["sourceLink"] = "unresolved receipt-tick linkage"
+                events[-1]["acquisitionTime"] = row.get("acquired_at")
     for rows in observations_by_tick.values():
         unlinked_observations.extend(rows)
     for observation_index, observation in unlinked_observations:
@@ -283,8 +303,13 @@ def _retained_events(root: Path, status: str) -> tuple[list[dict[str, Any]], dic
                 unit=row.get("unit"), status="unlinked", tick=None,
                 error="Decoded measurement has no receipt tick for byte linkage",
                 path=("decode", "validate", "retain", "analysis", "report"),
+                original_token=(row.get("original_token")
+                                if type(row.get("original_token")) is str else None),
+                original_token_source=("NCP decoded row"
+                                       if type(row.get("original_token")) is str else None),
             ))
             events[-1]["sourceLink"] = "unresolved: receipt tick absent"
+            events[-1]["acquisitionTime"] = row.get("acquired_at")
 
     result = None
     if status == "COMPLETE":
