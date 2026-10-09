@@ -44,8 +44,9 @@ def render(model: dict[str, Any]) -> bytes:
     validate_model(model)
     replay = files("gaugelink.visualizer").joinpath("replay.js").read_text(encoding="utf-8")
     title = f"Behind the Wires — {model['source']['label']}"
-    page = _HTML.replace("__TITLE__", html.escape(title)).replace("__MODEL__", _json_for_script(model))
-    page = page.replace("__REPLAY__", replay)
+    before, after = _HTML.split("__REPLAY__", 1)
+    page = (before.replace("__TITLE__", html.escape(title)).replace("__MODEL__", _json_for_script(model))
+            + replay + after)
     return page.encode("utf-8")
 
 
@@ -89,7 +90,7 @@ pre{white-space:pre-wrap;font-family:var(--font-data);background:var(--color-can
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body><main>
-<header data-component="run-metadata"><p>GaugeLink / NCP · neutral test shell</p><h1>Behind the Wires</h1><p id="mode"></p><div class="meta" id="metadata"></div></header>
+<header data-component="run-metadata"><p>GaugeLink / NCP · neutral test shell</p><h1>Behind the Wires</h1><p id="mode"></p><p id="notes"></p><div class="meta" id="metadata"></div></header>
 <section data-component="measurement-trace"><h2>Measurement trace</h2><small id="traceBasis"></small><div id="trace"></div><div class="controls"><button id="prev" type="button">Previous</button><button id="play" type="button">Play</button><input id="scrub" type="range" min="0" value="0" aria-label="Select recorded event"><button id="zoomOut" type="button">Zoom out</button><button id="zoomIn" type="button">Zoom in</button></div><small id="windowNote"></small></section>
 <section data-component="processing-map"><h2>Processing map</h2><small>Logical data flow. This is not an electrical simulation.</small><ol id="stages"></ol></section>
 <section data-component="evidence-inspector"><h2>Evidence</h2><p><strong id="reading">—</strong> <span id="unit"></span> <span id="eventStatus"></span></p><dl id="evidence"></dl><pre id="raw"></pre></section>
@@ -104,10 +105,10 @@ pre{white-space:pre-wrap;font-family:var(--font-data);background:var(--color-can
 let playback=R.initialPlayback(m.events.length,m.rendering.visibleWindow);
 const text=(id,v)=>$(id).textContent=v??"Unknown";
 function esc(v){return String(v??"Unknown").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function tone(v){v=String(v);return /FAULT|REJECT|ERROR|INTERRUPT|UNAVAILABLE|NOT_AUTHORIZED/.test(v)?"danger":/UNKNOWN|NOT_|INCOMPLETE|HELD|EMPTY/.test(v)?"warning":"ok"}
+function tone(v){v=String(v).toUpperCase();return /FAULT|REJECT|ERROR|INTERRUPT|UNAVAILABLE|NOT_AUTHORIZED|UNLINKED/.test(v)?"danger":/UNKNOWN|NOT_|INCOMPLETE|HELD|EMPTY|RECOVER/.test(v)?"warning":"ok"}
 function kv(rows){return rows.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}
 function paint(){const view=R.projectSelection(m,playback),event=view.selectedEventId?m.events[view.selectedIndex]:null;
- text("mode",`${m.source.label} · replay, not live capture`);
+ text("mode",`${m.source.label} · replay, not live capture`);text("notes",(m.notes||[]).join(" "));
  $("metadata").innerHTML=[["Run",m.summary.status],["Events",m.summary.events],["Capture stop",m.summary.termination],["Physical qualification",m.health.physicalQualification]].map(([a,b])=>`<div><small>${esc(a)}</small><br><b data-status="${tone(b)}">${esc(b)}</b></div>`).join("");
  text("traceBasis",m.summary.recordedTimestampBasis);trace(view);pipeline(view);evidence(event);provenance(view,event);diagnostics(view);agent();
  $("scrub").max=Math.max(0,m.events.length-1);$("scrub").value=playback.index;$("play").textContent=playback.playing?"Pause":"Play";}
@@ -117,12 +118,12 @@ function trace(view){const host=$("trace");if(!m.events.length){host.innerHTML="
  let segment=[],lines="";rows.forEach((e,i)=>{if(Number.isFinite(e.value))segment.push(`${x(view.trace.start+i)},${y(e.value)}`);else if(segment.length){lines+=`<polyline points="${segment.join(" ")}"/>`;segment=[]}});if(segment.length)lines+=`<polyline points="${segment.join(" ")}"/>`;
  const points=rows.map((e,i)=>{const index=view.trace.start+i,yy=Number.isFinite(e.value)?y(e.value):H-p;return `<circle role="button" tabindex="0" aria-label="Select ${esc(e.id)}" data-index="${index}" data-selected="${index===view.selectedIndex}" class="${e.status==="accepted"||e.status==="recovered"?"":"point-warning"}" cx="${x(index)}" cy="${yy}" r="4"/>`}).join("");
  host.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-label="Measurement trace">${lines}${points}</svg>`;
- host.querySelectorAll("circle").forEach(el=>{el.onclick=()=>choose(+el.dataset.index);el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(+el.dataset.index)}}});
+ host.querySelectorAll("circle").forEach(el=>{el.onclick=()=>choose(+el.dataset.index);el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();choose(+el.dataset.index)}}});
  text("windowNote",`${view.trace.start+1}–${view.trace.end} of ${m.events.length} shown. Retained records are unchanged.`)}
 function pipeline(view){const ids=new Set(view.pipelineStageIds);$("stages").innerHTML=m.stages.map(s=>`<li data-selected="${ids.has(s.id)}"><b>${esc(s.label)}</b><br><small>${esc(s.detail)}</small></li>`).join("")||"<li>No selected path.</li>"}
 function evidence(event){if(!event){text("reading","—");text("unit","");text("eventStatus","NO DATA");$("evidence").innerHTML=kv([["Relationship","Unknown"]]);text("raw","No bytes retained.");return}
- text("reading",Number.isFinite(event.value)?String(event.value):"—");text("unit",event.unit||"value unavailable");text("eventStatus",event.status);$("eventStatus").dataset.status=tone(event.status);
- $("evidence").innerHTML=kv([["Event",event.id],["Original numeric token",event.originalToken],["Display precision digits",event.displayPrecisionDigits],["Instrument resolution",event.instrumentResolution],["Recorded time",event.recordedTime],["Timestamp origin",event.timestampOrigin],["Sensor time",event.acquisitionTime],["Bytes",event.byteCount],["Source link",event.sourceLink],["Quality",event.qualityFlags.join(", ")],["Analysis links",event.analysisResultIds.join(", ")||"None"],["Diagnostic",event.error]]);
+ text("reading",event.originalToken??(Number.isFinite(event.value)?String(event.value):"—"));text("unit",event.unit||"value unavailable");text("eventStatus",event.status);$("eventStatus").dataset.status=tone(event.status);
+ $("evidence").innerHTML=kv([["Event",event.id],["Original numeric token",event.originalToken],["Parsed value",Number.isFinite(event.value)?String(event.value):null],["Display precision digits",event.displayPrecisionDigits],["Instrument resolution",event.instrumentResolution],["Recorded time",event.recordedTime],["Timestamp origin",event.timestampOrigin],["Sensor time",event.acquisitionTime],["Bytes",event.byteCount],["Source link",event.sourceLink],["Quality",event.qualityFlags.join(", ")],["Analysis links",event.analysisResultIds.join(", ")||"None"],["Diagnostic",event.error]]);
  text("raw",`HEX ${event.rawHex||"(empty)"}\nTEXT ${event.rawText||"(empty)"}`)}
 function provenance(view,event){const r=m.analysis,p=m.profile;if(!r){$("analysis").innerHTML=`<p data-status="warning">ANALYSIS UNAVAILABLE</p><dl>${kv([["Configuration",p.configurationId],["Runtime",p.runtimeIdentity],["Record format",p.declaredRecordFormat],["Interface software",p.interfaceSoftware],["Sample",p.sampleRef],["Procedure",p.procedureRef],["Calibration",p.calibrationRef],["Uncertainty","Unknown"]])}</dl>`;return}
  $("analysis").innerHTML=`<p data-status="${view.analysisLink?"ok":"warning"}">${view.analysisLink?"SELECTED EVENT CONTRIBUTES":"SELECTED EVENT NOT LINKED"}</p><dl>${kv([["Result",r.id],["Value",r.value],["Unit",r.unit],["Transformation",r.transformation],["Algorithm",r.algorithmVersion],["Uncertainty",r.uncertainty],["Nominal comparison",r.nominalComparison],["Audit",r.audit],["Configuration",p.configurationId],["Runtime",p.runtimeIdentity],["Record format",p.declaredRecordFormat],["Interface software",p.interfaceSoftware],["Channel",p.channelId],["Quantity",p.quantity],["Sample",p.sampleRef],["Procedure",p.procedureRef],["Calibration",p.calibrationRef]])}</dl>`}
@@ -134,7 +135,7 @@ let timer=null;function play(){playback=R.togglePlay(playback);clearInterval(tim
 ["prev","play","zoomIn","zoomOut"].forEach(id=>$(id).disabled=!m.events.length);
 $("prev").onclick=()=>choose(playback.index-1);$("play").onclick=play;$("scrub").oninput=e=>choose(+e.target.value);
 $("zoomIn").onclick=()=>{playback=R.zoomPlayback(playback,"in");paint()};$("zoomOut").onclick=()=>{playback=R.zoomPlayback(playback,"out");paint()};
-document.addEventListener("keydown",e=>{if(e.target.closest("button,input,a,select,textarea"))return;if(e.key==="ArrowRight")choose(playback.index+1);else if(e.key==="ArrowLeft")choose(playback.index-1);else if(e.key==="Home")choose(0);else if(e.key==="End")choose(m.events.length-1);else if(e.key===" "){e.preventDefault();play()}});
+document.addEventListener("keydown",e=>{if(e.target.closest("button,input,a,select,textarea,circle"))return;if(e.key==="ArrowRight")choose(playback.index+1);else if(e.key==="ArrowLeft")choose(playback.index-1);else if(e.key==="Home")choose(0);else if(e.key==="End")choose(m.events.length-1);else if(e.key===" "){e.preventDefault();play()}});
 paint()})();
 </script></body></html>
 """

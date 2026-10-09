@@ -174,17 +174,17 @@
     },
     "analysis": {
       "algorithmVersion": "synthetic-declaration-v1",
-      "audit": "PASS",
+      "audit": "NOT_PERFORMED",
       "id": "demo-result-mean",
-      "label": "Arithmetic mean",
-      "nominalComparison": "UNKNOWN",
+      "label": "Declared synthetic mean",
+      "nominalComparison": null,
       "sourceEventIds": [
         "demo-reading-001",
         "demo-reading-002",
         "demo-reading-003",
         "demo-recovery-005"
       ],
-      "transformation": "Synthetic declared recovery example; not a physical test",
+      "transformation": "Synthetic fixture declaration; NCP was not executed",
       "uncertainty": null,
       "unit": "N",
       "value": 2.03
@@ -751,17 +751,17 @@
     },
     "analysis": {
       "algorithmVersion": "synthetic-declaration-v1",
-      "audit": "PASS",
+      "audit": "NOT_PERFORMED",
       "id": "demo-result-mean",
-      "label": "Arithmetic mean",
-      "nominalComparison": "WITHIN",
+      "label": "Declared synthetic mean",
+      "nominalComparison": null,
       "sourceEventIds": [
         "demo-reading-001",
         "demo-reading-002",
         "demo-reading-003",
         "demo-reading-004"
       ],
-      "transformation": "NCP retained arithmetic mean",
+      "transformation": "Synthetic fixture declaration; NCP was not executed",
       "uncertainty": null,
       "unit": "N",
       "value": 2.03

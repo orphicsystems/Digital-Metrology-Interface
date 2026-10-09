@@ -35,8 +35,10 @@ AGENT_STAGES = (
 
 
 def _display_precision(token: str | None) -> int | None:
-    if token is None or "e" in token.lower() or "." not in token:
-        return 0 if token is not None else None
+    if token is None or "e" in token.lower():
+        return None
+    if "." not in token:
+        return 0
     return len(token.rsplit(".", 1)[1])
 
 
@@ -88,8 +90,8 @@ def synthetic_model(scenario: str) -> dict[str, Any]:
                 f"demo-reading-{index + 1:03}", index, f"{token} N\r\n".encode(),
                 value=value, unit="N", tick=index + 1, original_token=token,
                 original_token_source="synthetic fixture declaration"))
-        analysis = _analysis("demo-result-mean", "Arithmetic mean", 2.03, events,
-                             "NCP retained arithmetic mean", "WITHIN")
+        analysis = _analysis("demo-result-mean", "Declared synthetic mean", 2.03, events,
+                             "Synthetic fixture declaration; NCP was not executed", None)
     elif scenario == "malformed":
         events = [
             _synthetic_event("demo-reading-001", 0, b"2.000 N\r\n", value=2.0, unit="N",
@@ -116,9 +118,9 @@ def synthetic_model(scenario: str) -> dict[str, Any]:
             original_token="2.060", original_token_source="synthetic fixture declaration"))
         termination = "DISCONNECTED_OR_READ_ERROR"
         transport = "FAULT"
-        analysis = _analysis("demo-result-mean", "Arithmetic mean", 2.03,
+        analysis = _analysis("demo-result-mean", "Declared synthetic mean", 2.03,
                              [row for row in events if row["value"] is not None],
-                             "Synthetic declared recovery example; not a physical test", "UNKNOWN")
+                             "Synthetic fixture declaration; NCP was not executed", None)
     else:
         state = "NO_DATA"
     return _model(
@@ -136,11 +138,11 @@ def synthetic_model(scenario: str) -> dict[str, Any]:
 
 
 def _analysis(result_id: str, label: str, value: float, events: list[dict[str, Any]],
-              transformation: str, comparison: str) -> dict[str, Any]:
+              transformation: str, comparison: str | None) -> dict[str, Any]:
     return {"id": result_id, "label": label, "value": value, "unit": "N",
             "sourceEventIds": [row["id"] for row in events], "transformation": transformation,
             "algorithmVersion": "synthetic-declaration-v1", "uncertainty": None,
-            "nominalComparison": comparison, "audit": "PASS"}
+            "nominalComparison": comparison, "audit": "NOT_PERFORMED"}
 
 
 def _diagnostics(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -178,7 +180,7 @@ def _model(*, mode: str, scenario: str | None, run_id: str, manifest_id: str | N
             row["qualityFlags"].append("original_numeric_token_unknown")
         row["qualityFlags"].append("sensor_timestamp_unknown" if row["acquisitionTime"] is None
                                    else "sensor_timestamp_recorded")
-        if "unresolved" in row["sourceLink"] or "spans unknown" in row["sourceLink"]:
+        if any(phrase in row["sourceLink"] for phrase in ("unresolved", "unknown", "not supplied")):
             row["qualityFlags"].append("raw_reading_link_unresolved")
         if row["error"] is not None:
             row["qualityFlags"].append("diagnostic_present")
@@ -237,8 +239,11 @@ def validate_model(model: dict[str, Any]) -> dict[str, Any]:
     if [row.get("index") for row in events] != list(range(len(events))):
         raise ValueError("Visualizer event order changed")
     for row in events:
-        if row.get("instrumentResolution") is not None and row.get("instrumentResolution") == row.get("displayPrecisionDigits"):
-            raise ValueError("Display precision cannot be copied into instrument resolution")
+        value = row.get("value")
+        if type(value) is float and not math.isfinite(value):
+            raise ValueError("Non-finite measurement values cannot be projected")
+        if row.get("instrumentResolution") is not None and type(row.get("instrumentResolutionEvidence")) is not str:
+            raise ValueError("Instrument resolution requires its recorded evidence")
     analysis = model.get("analysis")
     known = set(identifiers)
     if analysis is not None:
@@ -250,6 +255,12 @@ def validate_model(model: dict[str, Any]) -> dict[str, Any]:
     if model.get("rendering", {}).get("sourceDataAltered") is not False:
         raise ValueError("A visualizer projection cannot alter source data")
     return model
+
+
+def _finite(value: Any) -> float | None:
+    if type(value) is bool or not isinstance(value, (int, float)) or not math.isfinite(value):
+        return None
+    return value
 
 
 def _token(row: dict[str, Any]) -> tuple[str | None, str | None]:
@@ -281,64 +292,47 @@ def _retained_events(root: Path, status: str) -> tuple[list[dict[str, Any]], dic
             by_tick.setdefault(tick, []).append(row)
     events: list[dict[str, Any]] = []
     observations_by_tick: dict[int, list[tuple[int, dict[str, Any]]]] = {}
-    unlinked_observations: list[tuple[int, dict[str, Any]]] = []
     for observation_index, observation in enumerate(observations):
         tick = observation.get("receipt_tick")
         if type(tick) is int:
             observations_by_tick.setdefault(tick, []).append((observation_index, observation))
-        else:
-            unlinked_observations.append((observation_index, observation))
-    for tick, linked in by_tick.items():
-        sources = observations_by_tick.pop(tick, [])
-        if len(sources) == 1:
-            observation_index, observation = sources[0]
-            raw = c.unpack(observation["raw"], c.MAX_RAW)
+    consumed: set[int] = set()
+    for observation_index, observation in enumerate(observations):
+        tick = observation.get("receipt_tick")
+        raw = c.unpack(observation["raw"], c.MAX_RAW)
+        linked = by_tick.get(tick, []) if type(tick) is int else []
+        sources = observations_by_tick.get(tick, []) if type(tick) is int else []
+        if type(tick) is int and len(sources) == 1 and linked:
+            consumed.add(tick)
             for decoded_index, row in enumerate(linked):
-                value = row.get("value")
-                if type(value) is bool or not isinstance(value, (int, float)) or not math.isfinite(value):
-                    value = None
                 token, token_source = _token(row)
                 event = _event(str(row.get("id") or f"retained-{observation_index:04}-{decoded_index:02}"),
-                               len(events), raw, value=value, unit=row.get("unit"), tick=tick,
+                               len(events), raw, value=_finite(row.get("value")), unit=row.get("unit"), tick=tick,
                                original_token=token, original_token_source=token_source)
                 event["acquisitionTime"] = row.get("acquired_at")
-                event["sourceLink"] = ("NCP receipt_tick; exact reading byte span linked" if len(linked) == 1 else
-                                       f"NCP receipt_tick; {len(linked)} readings share this byte chunk, exact spans unknown")
+                event["sourceLink"] = ("NCP receipt tick matches one retained chunk; intra-chunk byte span is not supplied"
+                                       if len(linked) == 1 else
+                                       f"NCP receipt tick matches one chunk shared by {len(linked)} readings; byte spans are unknown")
                 events.append(event)
         else:
-            for row in linked:
-                value = row.get("value")
-                token, token_source = _token(row)
-                events.append(_event(str(row.get("id") or f"unlinked-decoded-{len(events):04}"), len(events), b"",
-                                     value=value if isinstance(value, (int, float)) and type(value) is not bool else None,
-                                     unit=row.get("unit"), status="unlinked", tick=tick,
-                                     error=("Decoded measurement cannot be uniquely linked to retained bytes: "
-                                            f"{len(sources)} chunks share this receipt tick"),
-                                     path=("decode", "validate", "retain", "analysis", "report"),
-                                     original_token=token, original_token_source=token_source))
-                events[-1]["sourceLink"] = "unresolved receipt-tick linkage"
-                events[-1]["acquisitionTime"] = row.get("acquired_at")
-    for rows in observations_by_tick.values():
-        unlinked_observations.extend(rows)
-    for observation_index, observation in unlinked_observations:
-        raw = c.unpack(observation["raw"], c.MAX_RAW)
-        events.append(_event(f"retained-chunk-{observation_index:04}", len(events), raw, status="unlinked",
-                             tick=observation.get("receipt_tick"),
-                             error="Retained byte chunk has no uniquely linked decoded measurement",
-                             path=("instrument", "interface", "bytes")))
-        events[-1]["sourceLink"] = "unresolved receipt-tick linkage"
+            events.append(_event(f"retained-chunk-{observation_index:04}", len(events), raw, status="unlinked",
+                                 tick=tick if type(tick) is int else None,
+                                 error="Retained byte chunk has no unique decoded measurement",
+                                 path=("instrument", "interface", "bytes")))
+            events[-1]["sourceLink"] = "unresolved receipt-tick linkage"
     for row in decoded_rows:
-        if type(row.get("receipt_tick")) is not int:
-            value = row.get("value")
-            token, token_source = _token(row)
-            events.append(_event(str(row.get("id") or f"unlinked-decoded-{len(events):04}"), len(events), b"",
-                                 value=value if isinstance(value, (int, float)) and type(value) is not bool else None,
-                                 unit=row.get("unit"), status="unlinked",
-                                 error="Decoded measurement has no receipt tick for byte linkage",
-                                 path=("decode", "validate", "retain", "analysis", "report"),
-                                 original_token=token, original_token_source=token_source))
-            events[-1]["sourceLink"] = "unresolved: receipt tick absent"
-            events[-1]["acquisitionTime"] = row.get("acquired_at")
+        tick = row.get("receipt_tick")
+        if type(tick) is int and tick in consumed:
+            continue
+        token, token_source = _token(row)
+        events.append(_event(str(row.get("id") or f"unlinked-decoded-{len(events):04}"), len(events), b"",
+                             value=_finite(row.get("value")), unit=row.get("unit"), status="unlinked",
+                             tick=tick if type(tick) is int else None,
+                             error="Decoded measurement has no unique retained byte chunk",
+                             path=("decode", "validate", "retain", "analysis", "report"),
+                             original_token=token, original_token_source=token_source))
+        events[-1]["sourceLink"] = "unresolved receipt-tick linkage"
+        events[-1]["acquisitionTime"] = row.get("acquired_at")
     result = None
     if status == "COMPLETE":
         native_model = native["results"][study.OPS[2]]["data"]
@@ -346,7 +340,8 @@ def _retained_events(root: Path, status: str) -> tuple[list[dict[str, Any]], dic
         bundle = exchange.load(root / "analysis/measurements.json")
         result = {"id": bundle["bundle_id"], "label": "Retained analysis result",
                   "value": native_model.get("mean"), "unit": native_model.get("unit"),
-                  "sourceEventIds": [row["id"] for row in events if row["value"] is not None],
+                  "sourceEventIds": [row["id"] for row in events
+                                     if row["status"] in {"accepted", "recovered"} and row["value"] is not None],
                   "transformation": "NCP retained declared measurement model",
                   "algorithmVersion": native.get("application_ref") or native.get("evidence_id") or "recorded in retained study",
                   "uncertainty": native_model.get("standard_uncertainty"),

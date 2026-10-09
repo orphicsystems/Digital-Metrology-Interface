@@ -43,6 +43,8 @@ def test_normal_events_and_result_share_stable_evidence_ids():
     assert all(set(row["path"]) == {stage["id"] for stage in model["stages"]}
                for row in model["events"])
     assert model["analysis"]["uncertainty"] is None
+    assert model["analysis"]["audit"] == "NOT_PERFORMED"
+    assert model["analysis"]["transformation"].startswith("Synthetic fixture declaration")
     assert model["health"]["calibration"] == "UNKNOWN"
     assert all(type(row["recordedTick"]) is str for row in model["events"])
     assert [row["originalToken"] for row in model["events"]] == ["2.000", "2.020", "2.040", "2.060"]
@@ -154,6 +156,9 @@ def test_script_embedding_cannot_be_terminated_by_untrusted_text():
     raw = visualizer.render(model)
     assert raw.count(b"</script>") == 3  # view-model, replay core, and shell
     assert b"</script><script>alert" not in raw
+    model["events"][0]["rawText"] = "__REPLAY__"
+    assert b'"rawText":"__REPLAY__"' in visualizer.render(model)
+    assert b"Deterministic software demonstration" in visualizer.render(visualizer.synthetic_model("normal"))
     assert embedded(raw)["events"][0]["rawText"].startswith("</script>")
     assert b"function esc(v)" in raw and b"&amp;" in raw and b"&#39;" in raw
 
