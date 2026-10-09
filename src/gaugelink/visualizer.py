@@ -31,9 +31,17 @@ STAGES = (
 )
 
 
+def _display_precision(token: str | None) -> int | None:
+    if token is None or "e" in token.lower() or "." not in token:
+        return 0 if token is not None else None
+    return len(token.rsplit(".", 1)[1])
+
+
 def _event(event_id: str, index: int, raw: bytes, *, value: float | None = None,
            unit: str | None = None, status: str = "accepted", tick: int | None = None,
-           error: str | None = None, path: tuple[str, ...] | None = None) -> dict[str, Any]:
+           error: str | None = None, path: tuple[str, ...] | None = None,
+           original_token: str | None = None,
+           original_token_source: str | None = None) -> dict[str, Any]:
     if path is None:
         path = tuple(stage[0] for stage in STAGES)
         if status != "accepted":
@@ -46,14 +54,21 @@ def _event(event_id: str, index: int, raw: bytes, *, value: float | None = None,
         "byteCount": len(raw),
         "value": value,
         "unit": unit,
+        "originalToken": original_token,
+        "originalTokenSource": original_token_source,
+        "displayPrecisionDigits": _display_precision(original_token),
+        "instrumentResolution": None,
         "status": status,
         "recordedTime": None if tick is None else f"host receipt tick {tick}",
         # Host ticks routinely exceed JavaScript's safe integer range.
         "recordedTick": None if tick is None else str(tick),
+        "timestampOrigin": "host_monotonic_chunk_receipt_not_sensor_sample",
         "acquisitionTime": None,
         "error": error,
         "path": list(path),
         "sourceLink": "explicit" if tick is not None else "synthetic fixture mapping",
+        "qualityFlags": [status, "sensor_timestamp_unknown", "instrument_resolution_unknown"],
+        "analysisResultIds": [],
     }
 
 
@@ -68,29 +83,38 @@ def synthetic_model(scenario: str) -> dict[str, Any]:
     transport = "BOUNDED_STOP"
     if scenario == "normal":
         for index, value in enumerate((2.000, 2.020, 2.040, 2.060)):
+            token = f"{value:.3f}"
             events.append(_event(f"demo-reading-{index + 1:03}", index,
-                                 f"{value:.3f} N\r\n".encode(), value=value, unit="N", tick=9007199254741000 + index))
+                                 f"{token} N\r\n".encode(), value=value, unit="N",
+                                 tick=9007199254741000 + index, original_token=token,
+                                 original_token_source="synthetic fixture declaration"))
         analysis = {"id": "demo-result-mean", "label": "Arithmetic mean", "value": 2.03, "unit": "N",
                     "sourceEventIds": [row["id"] for row in events],
                     "transformation": "NCP retained arithmetic mean", "algorithmVersion": "synthetic-declaration-v1",
                     "uncertainty": None, "nominalComparison": "WITHIN", "audit": "PASS"}
     elif scenario == "malformed":
         events = [
-            _event("demo-reading-001", 0, b"2.000 N\r\n", value=2.0, unit="N", tick=9007199254741000),
+            _event("demo-reading-001", 0, b"2.000 N\r\n", value=2.0, unit="N",
+                   tick=9007199254741000, original_token="2.000",
+                   original_token_source="synthetic fixture declaration"),
             _event("demo-reading-002", 1, b"NOT_A_READING\r\n", status="rejected",
                    tick=9007199254741001, error="Malformed reading; retained but not analysed"),
         ]
         state = "ANALYSIS_INCOMPLETE"
     elif scenario == "interrupted":
         for index, value in enumerate((2.000, 2.020, 2.040)):
+            token = f"{value:.3f}"
             events.append(_event(f"demo-reading-{index + 1:03}", index,
-                                 f"{value:.3f} N\r\n".encode(), value=value, unit="N", tick=9007199254741000 + index))
+                                 f"{token} N\r\n".encode(), value=value, unit="N",
+                                 tick=9007199254741000 + index, original_token=token,
+                                 original_token_source="synthetic fixture declaration"))
         events.append(_event("demo-interruption-004", 3, b"", status="interrupted",
                              tick=9007199254741003, error="Recorded transport interruption",
                              path=("instrument", "interface", "bytes")))
         events.append(_event("demo-recovery-005", 4, b"2.060 N\r\n", value=2.06, unit="N",
                              status="recovered", tick=9007199254741004,
-                             path=tuple(stage[0] for stage in STAGES)))
+                             path=tuple(stage[0] for stage in STAGES), original_token="2.060",
+                             original_token_source="synthetic fixture declaration"))
         termination = "DISCONNECTED_OR_READ_ERROR"
         transport = "FAULT"
         analysis = {"id": "demo-result-mean", "label": "Arithmetic mean", "value": 2.03, "unit": "N",
@@ -106,7 +130,11 @@ def synthetic_model(scenario: str) -> dict[str, Any]:
         manifest_id=None, status=state, termination=termination, transport=transport,
         events=events, analysis=analysis,
         profile={"instrument": "SYNTHETIC-SERIES5", "procedureRef": "synthetic-fixture-v1",
-                 "calibrationRef": None},
+                 "calibrationRef": None, "sampleRef": "DEMO-COUPON-001",
+                 "configurationId": "synthetic-profile-v1", "channelId": "CH0",
+                 "quantity": "force", "unit": "N", "declaredRecordFormat": "numeric_and_N_CRLF",
+                 "interfaceSoftware": "synthetic-declaration-v1",
+                 "runtimeIdentity": "synthetic-declaration-v1"},
         notes=["Deterministic software demonstration", "No physical instrument, calibration, or qualification"],
     )
 
@@ -119,6 +147,18 @@ def _model(*, mode: str, scenario: str | None, run_id: str, manifest_id: str | N
         raise ValueError(f"Visualizer event budget exceeded ({MAX_EVENTS})")
     accepted = sum(row["status"] in {"accepted", "recovered"} for row in events)
     rejected = sum(row["status"] == "rejected" for row in events)
+    linked = set(analysis["sourceEventIds"]) if analysis is not None else set()
+    for row in events:
+        if analysis is not None:
+            if row["id"] in linked:
+                row["analysisResultIds"] = [analysis["id"]]
+        if row["originalToken"] is None:
+            row["qualityFlags"].append("original_numeric_token_unknown")
+        if "unresolved" in row["sourceLink"] or "spans unknown" in row["sourceLink"]:
+            row["qualityFlags"].append("raw_reading_link_unresolved")
+        if row["error"] is not None:
+            row["qualityFlags"].append("diagnostic_present")
+        row["qualityFlags"] = list(dict.fromkeys(row["qualityFlags"]))
     return {
         "schema": SCHEMA,
         "source": {
@@ -136,6 +176,7 @@ def _model(*, mode: str, scenario: str | None, run_id: str, manifest_id: str | N
             "events": len(events),
             "accepted": accepted,
             "rejected": rejected,
+            "unresolved": sum(row["status"] == "unlinked" for row in events),
             "recordedTimestampBasis": "host receipt tick, not sensor acquisition time",
             "animationTiming": "illustrative playback only",
         },
@@ -200,6 +241,10 @@ def _retained_events(root: Path, status: str) -> tuple[list[dict[str, Any]], dic
                 event = _event(
                     str(row.get("id") or f"retained-{observation_index:04}-{decoded_index:02}"),
                     len(events), raw, value=value, unit=row.get("unit"), tick=tick,
+                    original_token=(row.get("original_token")
+                                    if type(row.get("original_token")) is str else None),
+                    original_token_source=("NCP decoded row"
+                                           if type(row.get("original_token")) is str else None),
                 )
                 event["acquisitionTime"] = row.get("acquired_at")
                 event["sourceLink"] = (
@@ -258,11 +303,23 @@ def _retained_events(root: Path, status: str) -> tuple[list[dict[str, Any]], dic
             "nominalComparison": model.get("nominal_comparison"),
             "audit": audit.get("status"),
         }
+    manifest = profile["manifest"]
+    channel = manifest["channels"][0]
+    context = profile.get("context", {})
     return events, result, {
-        "instrument": profile.get("instrument_id") or profile.get("device_id") or "recorded instrument",
+        "instrument": manifest.get("instrument_id") or manifest.get("device_id") or "recorded instrument",
         "procedureRef": profile.get("procedure", {}).get("sha256"),
         "calibrationRef": next((row.get("calibration_ref") for row in observations
                                if row.get("calibration_ref") is not None), None),
+        "sampleRef": context.get("sample_id"),
+        "configurationId": profile.get("profile_id"),
+        "channelId": channel.get("id"),
+        "quantity": channel.get("quantity"),
+        "unit": channel.get("unit"),
+        "declaredRecordFormat": profile.get("instrument_declaration", {}).get("format"),
+        "interfaceSoftware": manifest.get("firmware", {}).get("version"),
+        "interfaceSoftwareRef": manifest.get("firmware", {}).get("content_ref"),
+        "runtimeIdentity": c.content_identity(profile.get("net_runtime")),
     }
 
 
@@ -385,9 +442,9 @@ function trace(){const host=$("traceHost");if(!m.events.length){host.innerHTML='
  text("windowNote",m.events.length>windowSize?`Rendering events ${a+1}–${b} of ${m.events.length}; retained source is unchanged.`:`All ${m.events.length} retained event${m.events.length===1?"":"s"} shown.`)}
 function detail(){const e=m.events[selected];if(!e){text("position","0 / 0");text("reading","—");text("unit","");text("eventStatus","NO DATA");$("evidence").innerHTML=kv([["Linkage","No evidence to link"],["Recorded time","Unknown"]]);text("raw","No bytes retained.");return}
  text("position",`${selected+1} / ${m.events.length}`);text("reading",Number.isFinite(e.value)?e.value.toFixed(3):"—");text("unit",e.unit||"value unavailable");text("eventStatus",e.status.toUpperCase());$("eventStatus").className=`status ${statusClass(e.status.toUpperCase())}`;
- $("evidence").innerHTML=kv([["Event ID",e.id],["Recorded time",e.recordedTime||"Unknown"],["Sensor time",e.acquisitionTime||"Unknown"],["Byte count",e.byteCount],["Evidence link",e.sourceLink],["Error",e.error||"None recorded"]]);text("raw",`HEX  ${e.rawHex||"(empty)"}\nTEXT ${e.rawText||"(empty)"}`)}
-function provenance(){const r=m.analysis,e=m.events[selected],linked=r&&e&&r.sourceEventIds.includes(e.id);if(!r){$("analysis").innerHTML=`<div class="status warn">ANALYSIS UNAVAILABLE</div>${kv([["Reason","No completed retained result"],["Uncertainty","Unknown"],["Calibration",m.health.calibration]])}`;return}
- $("analysis").innerHTML=`<div class="reading"><strong>${Number.isFinite(r.value)?r.value.toFixed(3):"—"}</strong><span>${esc(r.unit)}</span></div><div class="status ${linked?"ok":"warn"}">${linked?"SELECTED EVENT CONTRIBUTES":"SELECTED EVENT NOT LINKED"}</div>${kv([["Result ID",r.id],["Transformation",r.transformation],["Algorithm",r.algorithmVersion],["Source readings",r.sourceEventIds.length],["Uncertainty",r.uncertainty??"Unknown"],["Nominal",r.nominalComparison??"Unknown"],["Arithmetic audit",r.audit??"Unknown"],["Calibration ref",m.profile.calibrationRef??"Unknown"]])}`;}
+ $("evidence").innerHTML=kv([["Event ID",e.id],["Original numeric token",e.originalToken??"Unknown"],["Display precision",e.displayPrecisionDigits===null?"Unknown":`${e.displayPrecisionDigits} decimal digits`],["Instrument resolution",e.instrumentResolution??"Unknown"],["Recorded time",e.recordedTime||"Unknown"],["Timestamp origin",e.timestampOrigin],["Sensor time",e.acquisitionTime||"Unknown"],["Byte count",e.byteCount],["Evidence link",e.sourceLink],["Quality flags",e.qualityFlags.join(", ")],["Analysis links",e.analysisResultIds.join(", ")||"None"],["Error",e.error||"None recorded"]]);text("raw",`HEX  ${e.rawHex||"(empty)"}\nTEXT ${e.rawText||"(empty)"}`)}
+function provenance(){const r=m.analysis,e=m.events[selected],linked=r&&e&&r.sourceEventIds.includes(e.id);if(!r){$("analysis").innerHTML=`<div class="status warn">ANALYSIS UNAVAILABLE</div>${kv([["Reason","No completed retained result"],["Configuration ID",m.profile.configurationId??"Unknown"],["NCP runtime identity",m.profile.runtimeIdentity??"Unknown"],["Record format",m.profile.declaredRecordFormat??"Unknown"],["Interface software",m.profile.interfaceSoftware??"Unknown"],["Sample / specimen",m.profile.sampleRef??"Unknown"],["Procedure ref",m.profile.procedureRef??"Unknown"],["Uncertainty","Unknown"],["Calibration",m.health.calibration]])}`;return}
+ $("analysis").innerHTML=`<div class="reading"><strong>${Number.isFinite(r.value)?r.value.toFixed(3):"—"}</strong><span>${esc(r.unit)}</span></div><div class="status ${linked?"ok":"warn"}">${linked?"SELECTED EVENT CONTRIBUTES":"SELECTED EVENT NOT LINKED"}</div>${kv([["Result ID",r.id],["Transformation",r.transformation],["Algorithm",r.algorithmVersion],["Source readings",r.sourceEventIds.length],["Uncertainty",r.uncertainty??"Unknown"],["Nominal",r.nominalComparison??"Unknown"],["Arithmetic audit",r.audit??"Unknown"],["Configuration ID",m.profile.configurationId??"Unknown"],["NCP runtime identity",m.profile.runtimeIdentity??"Unknown"],["Record format",m.profile.declaredRecordFormat??"Unknown"],["Interface software",m.profile.interfaceSoftware??"Unknown"],["Channel / quantity",`${m.profile.channelId??"Unknown"} / ${m.profile.quantity??"Unknown"}`],["Sample / specimen",m.profile.sampleRef??"Unknown"],["Procedure ref",m.profile.procedureRef??"Unknown"],["Calibration ref",m.profile.calibrationRef??"Unknown"]])}`;}
 function pipeline(){const e=m.events[selected],path=e?e.path:[];$("stages").innerHTML=m.stages.map((s,i)=>`<div class="stage ${path.includes(s.id)?"active":""} ${e&&e.status==="rejected"&&s.id==="validate"?"blocked":""}"><span class="stage-num">0${i+1}</span><b>${esc(s.label)}</b><small>${esc(s.detail)}</small><i class="pulse"></i></div>`).join("");$("app").classList.toggle("playing",playing)}
 function health(){const labels={transport:"Transport health",dataCompleteness:"Data completeness",analysis:"Analysis availability",physicalQualification:"Physical qualification",calibration:"Calibration evidence"};$("health").innerHTML=Object.entries(m.health).map(([k,v])=>`<div class="health"><span class="label">${esc(labels[k]||k)}</span><b class="${statusClass(v)}">${esc(v)}</b></div>`).join("")}
 function draw(){trace();detail();provenance();pipeline();$("scrub").value=selected}

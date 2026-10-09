@@ -39,17 +39,28 @@ def test_synthetic_scenarios_are_deterministic_and_explicit(scenario):
 def test_normal_events_and_result_share_stable_evidence_ids():
     model = visualizer.synthetic_model("normal")
     assert model["analysis"]["sourceEventIds"] == [row["id"] for row in model["events"]]
+    assert all(row["analysisResultIds"] == [model["analysis"]["id"]] for row in model["events"])
     assert all(set(row["path"]) == {stage["id"] for stage in model["stages"]}
                for row in model["events"])
     assert model["analysis"]["uncertainty"] is None
     assert model["health"]["calibration"] == "UNKNOWN"
     assert all(type(row["recordedTick"]) is str for row in model["events"])
+    assert [row["originalToken"] for row in model["events"]] == ["2.000", "2.020", "2.040", "2.060"]
+    assert all(row["displayPrecisionDigits"] == 3 for row in model["events"])
+    assert all(row["instrumentResolution"] is None for row in model["events"])
+    assert all(row["timestampOrigin"] == "host_monotonic_chunk_receipt_not_sensor_sample"
+               for row in model["events"])
+    assert model["profile"]["configurationId"] == "synthetic-profile-v1"
+    assert model["profile"]["declaredRecordFormat"] == "numeric_and_N_CRLF"
 
 
 def test_failure_and_empty_states_do_not_invent_analysis():
     malformed = visualizer.synthetic_model("malformed")
     assert [row["status"] for row in malformed["events"]] == ["accepted", "rejected"]
     assert malformed["events"][1]["rawText"] == "NOT_A_READING\r\n"
+    assert malformed["events"][1]["originalToken"] is None
+    assert "original_numeric_token_unknown" in malformed["events"][1]["qualityFlags"]
+    assert "diagnostic_present" in malformed["events"][1]["qualityFlags"]
     assert malformed["analysis"] is None
     interrupted = visualizer.synthetic_model("interrupted")
     assert [row["status"] for row in interrupted["events"]][-2:] == ["interrupted", "recovered"]
