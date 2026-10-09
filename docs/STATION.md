@@ -58,7 +58,9 @@ python -m gaugelink station prepare \
   --output-dir configuration-001
 
 python -m gaugelink station preflight \
-  configuration-001/profile.json configuration-001/analysis.json /dev/ttyUSB0
+  configuration-001/profile.json configuration-001/analysis.json /dev/ttyUSB0 \
+  --duration 10 --max-bytes 8192 --max-chunks 64 --max-records 32 \
+  --idle-timeout 2
 
 python -m gaugelink station run \
   configuration-001/profile.json configuration-001/analysis.json /dev/ttyUSB0 \
@@ -83,10 +85,28 @@ and demonstrator, not exposed by the physical `run` command.
 
 `preflight` validates the prepared profile and analysis, verifies that the installed
 NCP runtime still matches the profile, and checks that the selected path is a readable
-Linux character device rather than a symbolic link. It does not open the path or
-contact the instrument. A passing preflight is only a software/configuration check:
+Linux character device rather than a symbolic link. It validates and reports the same
+bounded-acquisition fields accepted by `run`; the operator should review those values
+before separately supplying `--allow-read` to `run`. It does not open the path or
+contact the instrument, and a preflight result grants no authority by itself. A
+passing preflight is only a software/configuration check:
 it does not authorize `run` or establish the cable pinout, voltage levels, isolation,
 calibration, electrical compatibility, sample completeness, safety or EMC performance.
+
+## Operator workflow
+
+1. Use `prepare` to select Configuration 001, bind the procedure and context, and
+   retain the declared instrument identifiers without device contact.
+2. Use `preflight` with the intended port and acquisition bounds. Review its JSON;
+   `PASS` still reports `run_authorized: false`.
+3. If the physical setup and procedure have been separately approved, repeat those
+   bounds with `run` and explicitly add `--allow-read`. Acquisition is finite and
+   closes before analysis starts.
+4. Use `inspect` to reopen the retained result and locate `analysis/dashplate.html`.
+   Inspection validates retained evidence without reacquisition or new execution.
+5. Use `finish` only for recovery after a closed capture. It reuses the retained
+   capture and does not reopen the instrument. Use `restore-raw` to export the exact
+   received byte stream to a new path outside the retained run.
 
 ## Selected acquisition bounds
 

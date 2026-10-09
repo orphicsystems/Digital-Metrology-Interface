@@ -3,6 +3,8 @@ import json
 import os
 from pathlib import Path
 
+import pytest
+
 from gaugelink import station
 
 
@@ -23,6 +25,7 @@ def configured(monkeypatch, *, runtime=None):
     monkeypatch.setattr(station, "_apis", lambda: (Contracts, Study))
     monkeypatch.setattr(station.link_sdk, "validate_profile", lambda profile: profile)
     monkeypatch.setattr(station, "_analysis", lambda raw: json.loads(raw))
+    monkeypatch.setattr(station, "_acquisition", lambda value: value)
     profile = {
         "profile_id": "sha256:prepared-profile",
         "net_runtime": {"commit": runtime or "paired-ncp"},
@@ -37,11 +40,20 @@ def test_preflight_passes_without_opening_character_device(monkeypatch):
         raise AssertionError("preflight must not open the selected port")
 
     monkeypatch.setattr(os, "open", refuse_open)
-    result = station.preflight(profile, analysis, "/dev/null")
+    result = station.preflight(profile, analysis, "/dev/null", duration_s=5,
+                               max_bytes=1024, max_chunks=8, max_records=4,
+                               idle_timeout_s=1)
 
     assert result["status"] == "PASS"
     assert result["blockers"] == []
     assert result["checks"]["port_is_character_device"] is True
+    assert result["acquisition"] == {
+        "duration_s": 5,
+        "max_bytes": 1024,
+        "max_chunks": 8,
+        "max_records": 4,
+        "idle_timeout_s": 1,
+    }
     assert result["device_contact"] is False
     assert result["port_opened"] is False
     assert result["run_authorized"] is False
@@ -76,3 +88,15 @@ def test_preflight_blocks_changed_ncp_and_symlink(monkeypatch, tmp_path):
     ]
     assert result["checks"]["ncp_runtime_matches_profile"] is False
     assert result["checks"]["port_is_not_symlink"] is False
+
+
+def test_preflight_refuses_invalid_bounds_before_port_check(monkeypatch):
+    profile, analysis = configured(monkeypatch)
+
+    def refuse_bounds(value):
+        raise ValueError("invalid acquisition bounds")
+
+    monkeypatch.setattr(station, "_acquisition", refuse_bounds)
+    with pytest.raises(ValueError, match="invalid acquisition bounds"):
+        station.preflight(profile, analysis, "/path/that/must/not/be-inspected",
+                          max_records=0)

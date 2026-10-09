@@ -85,7 +85,8 @@ python -m compileall -q src tests
 The integrated station commands require Linux and the explicitly compatible NCP/NET package identified in the [station guide](docs/STATION.md). Do not assume that installing the NCP default branch supplies the station's dependency closure.
 
 ```sh
-python -m gaugelink station preflight profile.json analysis.json /dev/ttyUSB0
+python -m gaugelink station preflight profile.json analysis.json /dev/ttyUSB0 \
+  --duration 10 --max-bytes 8192 --max-chunks 64 --max-records 32 --idle-timeout 2
 python -m gaugelink station demo --output-dir station-demo
 python -m gaugelink station inspect station-demo
 python -m gaugelink station restore-raw station-demo --output received.bin

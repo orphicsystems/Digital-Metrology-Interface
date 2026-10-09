@@ -118,12 +118,22 @@ def prepare(*, output: str | Path, device_id: str, instrument_id: str,
             "device_contact": False, "configuration": "001-force-serial"}
 
 
-def preflight(profile_raw: bytes, analysis_raw: bytes, port: str) -> dict[str, Any]:
+def preflight(profile_raw: bytes, analysis_raw: bytes, port: str, *,
+              duration_s: float = 10., max_bytes: int = 8192,
+              max_chunks: int = 64, max_records: int = 32,
+              idle_timeout_s: float | None = None) -> dict[str, Any]:
     """Check a prepared station and selected device node without opening it."""
     c, study, *_ = _apis()
     profile = c.loads(profile_raw, 65536)
     link_sdk.validate_profile(profile)
     _analysis(analysis_raw)
+    acquisition = _acquisition({
+        "duration_s": duration_s,
+        "max_bytes": max_bytes,
+        "max_chunks": max_chunks,
+        "max_records": max_records,
+        "idle_timeout_s": idle_timeout_s,
+    })
 
     path = Path(port)
     blockers: list[str] = []
@@ -165,6 +175,7 @@ def preflight(profile_raw: bytes, analysis_raw: bytes, port: str) -> dict[str, A
         "configuration": "001-force-serial",
         "profile_id": profile["profile_id"],
         "port": str(path),
+        "acquisition": acquisition,
         "checks": checks,
         "blockers": blockers,
         "device_contact": False,
@@ -533,6 +544,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--allow-read", action="store_true"); p.add_argument("--output-dir", required=True)
     p = commands.add_parser("preflight", help="Validate prepared inputs and a device node without opening it")
     p.add_argument("profile"); p.add_argument("analysis"); p.add_argument("port")
+    p.add_argument("--duration", type=float, default=10.)
+    p.add_argument("--max-bytes", type=int, default=8192)
+    p.add_argument("--max-chunks", type=int, default=64)
+    p.add_argument("--max-records", type=int, default=32)
+    p.add_argument("--idle-timeout", type=float)
     for name in ("finish", "inspect"):
         p = commands.add_parser(name); p.add_argument("directory")
     p = commands.add_parser("restore-raw"); p.add_argument("directory"); p.add_argument("--output", required=True)
@@ -553,7 +569,10 @@ def main(argv: list[str] | None = None) -> int:
                          idle_timeout_s=args.idle_timeout)
         elif args.command == "preflight":
             result = preflight(read_bytes(Path(args.profile), limit=65536),
-                               read_bytes(Path(args.analysis), limit=study.MAX_BYTES), args.port)
+                               read_bytes(Path(args.analysis), limit=study.MAX_BYTES), args.port,
+                               duration_s=args.duration, max_bytes=args.max_bytes,
+                               max_chunks=args.max_chunks, max_records=args.max_records,
+                               idle_timeout_s=args.idle_timeout)
         elif args.command == "restore-raw":
             result = restore_raw(args.directory, args.output)
         else:

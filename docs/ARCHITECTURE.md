@@ -24,7 +24,7 @@ The buffer uses one SQLite row per atomic capture. Original input and context by
 
 ## NET interface contract
 
-Reference snapshot: [NET commit bbbfd9b01c1f398ff4513330c8d858d2fbb0a241](https://github.com/atomtrapping/Notations-Engineering-Terminal/tree/bbbfd9b01c1f398ff4513330c8d858d2fbb0a241), currently proposed in draft PR #200.
+Historical bridge reference: [NET commit bbbfd9b01c1f398ff4513330c8d858d2fbb0a241](https://github.com/atomtrapping/Notations-Engineering-Terminal/tree/bbbfd9b01c1f398ff4513330c8d858d2fbb0a241), which was proposed in draft PR #200 when the original core was written. Preserve that reference as the provenance of the original API seam; it is not the current paired dependency. The integrated profile pins NCP commit `d242abd94f55dc415f1919a22dcddca337fa9485` from NCP PR #224, as recorded in the [installed dependency qualification](LINK_SBC_DEVELOPER_KIT.md#installed-dependency-qualification).
 
 Public interfaces used:
 
