@@ -257,4 +257,7 @@ stated: `The job was not started because an Actions budget is preventing further
 use.` The affected jobs retained `runner_id=0`, empty step lists and zero billable
 runtime. This establishes an account/repository budget gate rather than a source,
 workflow-assertion or test failure. No budget or credential setting was changed;
-hosted qualification remains held while local checks continue separately.
+hosted qualification remains held while local checks continue separately. The
+[paired-profile check record](../validation/paired-profile-checks.json) separately
+records the NCP-free suite, an archived-main compatibility pass, the deliberate
+strict-profile failure for that older package, and the still-unexecuted exact pair.
