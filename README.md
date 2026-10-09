@@ -85,12 +85,13 @@ python -m compileall -q src tests
 The integrated station commands require Linux and the explicitly compatible NCP/NET package identified in the [station guide](docs/STATION.md). Do not assume that installing the NCP default branch supplies the station's dependency closure.
 
 ```sh
+python -m gaugelink station preflight profile.json analysis.json /dev/ttyUSB0
 python -m gaugelink station demo --output-dir station-demo
 python -m gaugelink station inspect station-demo
 python -m gaugelink station restore-raw station-demo --output received.bin
 ```
 
-The demo sends synthetic records through a Linux pseudo-terminal and the existing receive-only transport/Link/NCP path. Review `station-demo/analysis/dashplate.html`, the retained capture, and the restored bytes together. Use fresh output paths.
+Preflight validates the selected files, NCP runtime identity, and device-node type without opening the port; it is not electrical or physical qualification and does not authorize acquisition. The demo sends synthetic records through a Linux pseudo-terminal and the existing receive-only transport/Link/NCP path. Review `station-demo/analysis/dashplate.html`, the retained capture, and the restored bytes together. Use fresh output paths.
 
 The documented scenarios also include an outside-limit result, malformed input, and no data. A complete analysis may retain an out-of-limit result. Malformed or empty input must remain visible without becoming a fabricated measurement. The station guide documents exit codes and the files expected for each outcome.
 

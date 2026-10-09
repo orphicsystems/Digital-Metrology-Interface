@@ -118,6 +118,63 @@ def prepare(*, output: str | Path, device_id: str, instrument_id: str,
             "device_contact": False, "configuration": "001-force-serial"}
 
 
+def preflight(profile_raw: bytes, analysis_raw: bytes, port: str) -> dict[str, Any]:
+    """Check a prepared station and selected device node without opening it."""
+    c, study, *_ = _apis()
+    profile = c.loads(profile_raw, 65536)
+    link_sdk.validate_profile(profile)
+    _analysis(analysis_raw)
+
+    path = Path(port)
+    blockers: list[str] = []
+    checks = {
+        "platform_linux": sys.platform == "linux",
+        "profile_valid": True,
+        "analysis_valid": True,
+        "ncp_runtime_matches_profile": profile["net_runtime"] == study.runtime_identity(),
+        "port_exists": False,
+        "port_is_character_device": False,
+        "port_readable_by_process": False,
+        "port_is_not_symlink": False,
+    }
+    if not checks["platform_linux"]:
+        blockers.append("LINUX_REQUIRED")
+    if not checks["ncp_runtime_matches_profile"]:
+        blockers.append("NCP_RUNTIME_CHANGED")
+
+    try:
+        node = path.lstat()
+    except OSError:
+        blockers.append("PORT_NOT_ACCESSIBLE")
+    else:
+        checks["port_exists"] = True
+        checks["port_is_not_symlink"] = not stat.S_ISLNK(node.st_mode)
+        checks["port_is_character_device"] = stat.S_ISCHR(node.st_mode)
+        checks["port_readable_by_process"] = os.access(path, os.R_OK)
+        if not checks["port_is_not_symlink"]:
+            blockers.append("PORT_SYMLINK_REFUSED")
+        if not checks["port_is_character_device"]:
+            blockers.append("PORT_NOT_CHARACTER_DEVICE")
+        if not checks["port_readable_by_process"]:
+            blockers.append("PORT_NOT_READABLE")
+
+    passed = not blockers
+    return {
+        "schema": "gaugelink.station-preflight.v1",
+        "status": "PASS" if passed else "BLOCKED",
+        "configuration": "001-force-serial",
+        "profile_id": profile["profile_id"],
+        "port": str(path),
+        "checks": checks,
+        "blockers": blockers,
+        "device_contact": False,
+        "port_opened": False,
+        "run_authorized": False,
+        "electrical_compatibility": "NOT_ESTABLISHED",
+        "physical_qualification": "NOT_ESTABLISHED",
+    }
+
+
 def _request(root: Path) -> tuple[dict[str, Any], dict[str, bytes]]:
     c, study, _, _, _, _, _, _, safe_path, read_bytes = _apis()
     root = safe_path(root)
@@ -474,6 +531,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-records", type=int, default=32)
     p.add_argument("--idle-timeout", type=float)
     p.add_argument("--allow-read", action="store_true"); p.add_argument("--output-dir", required=True)
+    p = commands.add_parser("preflight", help="Validate prepared inputs and a device node without opening it")
+    p.add_argument("profile"); p.add_argument("analysis"); p.add_argument("port")
     for name in ("finish", "inspect"):
         p = commands.add_parser(name); p.add_argument("directory")
     p = commands.add_parser("restore-raw"); p.add_argument("directory"); p.add_argument("--output", required=True)
@@ -492,6 +551,9 @@ def main(argv: list[str] | None = None) -> int:
                          args.port, args.output_dir, duration_s=args.duration, allow_read=args.allow_read,
                          max_bytes=args.max_bytes, max_chunks=args.max_chunks, max_records=args.max_records,
                          idle_timeout_s=args.idle_timeout)
+        elif args.command == "preflight":
+            result = preflight(read_bytes(Path(args.profile), limit=65536),
+                               read_bytes(Path(args.analysis), limit=study.MAX_BYTES), args.port)
         elif args.command == "restore-raw":
             result = restore_raw(args.directory, args.output)
         else:
@@ -499,7 +561,8 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(result, indent=2, allow_nan=False))
         incomplete = result["status"] in {"NO_DATA", "ANALYSIS_INCOMPLETE", "ANALYSIS_ERROR"}
         transport_problem = result.get("transport_health", {}).get("status") in {"FAULT", "INTERRUPTED"}
-        return 2 if incomplete or transport_problem else 0
+        blocked = result["status"] == "BLOCKED"
+        return 2 if incomplete or transport_problem or blocked else 0
     except (ValueError, TypeError, KeyError, OSError, RuntimeError, OverflowError) as exc:
         print(json.dumps({"status": "ERROR", "error_type": type(exc).__name__, "reason": str(exc)}), file=sys.stderr)
         return 2

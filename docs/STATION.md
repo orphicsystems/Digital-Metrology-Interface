@@ -57,6 +57,9 @@ python -m gaugelink station prepare \
   --expected-mean 2.03 --residual-limit 0.05 --target-uncertainty 0.05 \
   --output-dir configuration-001
 
+python -m gaugelink station preflight \
+  configuration-001/profile.json configuration-001/analysis.json /dev/ttyUSB0
+
 python -m gaugelink station run \
   configuration-001/profile.json configuration-001/analysis.json /dev/ttyUSB0 \
   --duration 10 --max-bytes 8192 --max-chunks 64 --max-records 32 \
@@ -77,6 +80,13 @@ processing. No write, polling, zeroing, tare, reconnect, machine action or backg
 acquisition is added. A real command is provided but was not executed against actual
 hardware in this increment. PTY acceptance is confined to the explicit synthetic API
 and demonstrator, not exposed by the physical `run` command.
+
+`preflight` validates the prepared profile and analysis, verifies that the installed
+NCP runtime still matches the profile, and checks that the selected path is a readable
+Linux character device rather than a symbolic link. It does not open the path or
+contact the instrument. A passing preflight is only a software/configuration check:
+it does not authorize `run` or establish the cable pinout, voltage levels, isolation,
+calibration, electrical compatibility, sample completeness, safety or EMC performance.
 
 ## Selected acquisition bounds
 
