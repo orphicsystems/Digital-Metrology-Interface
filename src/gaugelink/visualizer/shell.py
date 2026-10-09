@@ -266,7 +266,7 @@ table{width:100%;border-collapse:collapse;font-family:var(--font-data)}th,td{bor
 .skip{position:absolute;left:-999px}.skip:focus{left:var(--space-2);top:var(--space-2);background:var(--color-surface);padding:var(--space-1);z-index:2}
 [data-status="warning"]{color:var(--color-warning)}[data-status="danger"]{color:var(--color-danger)}[data-status="ok"]{color:var(--color-ok)}
 [hidden]{display:none!important}
-@media(max-width:700px){main{padding:var(--space-2)}header,.meta,.health,dl{grid-template-columns:1fr}#notes{grid-row:auto;min-height:0}h1{font-size:1.6rem}.primary{font-size:2.2rem}svg{height:180px}}
+@media(max-width:700px){main{padding:var(--space-2)}header,.meta,.health,dl{grid-template-columns:minmax(0,1fr)}.brand,h1,#mode,#notes,.toolbar,nav,.health,.meta,#journeyGoal{grid-column:1}#notes{grid-row:auto;min-height:0}h1{font-size:1.6rem}.primary{font-size:2.2rem}svg{height:180px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body data-shell="figma-instrument">
