@@ -76,7 +76,7 @@
       "retainedEvidence": "original bytes and retained records; this view does not rewrite them",
       "typedAnalysis": "existing NCP result when retained; otherwise unavailable"
     },
-    "schema": "gaugelink.behind-the-wires.v1",
+    "schema": "gaugelink.visualizer.v1",
     "source": {
       "label": "SYNTHETIC DEMONSTRATION",
       "live": false,
@@ -433,7 +433,7 @@
       "retainedEvidence": "original bytes and retained records; this view does not rewrite them",
       "typedAnalysis": "existing NCP result when retained; otherwise unavailable"
     },
-    "schema": "gaugelink.behind-the-wires.v1",
+    "schema": "gaugelink.visualizer.v1",
     "source": {
       "label": "SYNTHETIC DEMONSTRATION",
       "live": false,
@@ -653,7 +653,7 @@
       "retainedEvidence": "original bytes and retained records; this view does not rewrite them",
       "typedAnalysis": "existing NCP result when retained; otherwise unavailable"
     },
-    "schema": "gaugelink.behind-the-wires.v1",
+    "schema": "gaugelink.visualizer.v1",
     "source": {
       "label": "SYNTHETIC DEMONSTRATION",
       "live": false,
@@ -962,7 +962,7 @@
       "retainedEvidence": "original bytes and retained records; this view does not rewrite them",
       "typedAnalysis": "existing NCP result when retained; otherwise unavailable"
     },
-    "schema": "gaugelink.behind-the-wires.v1",
+    "schema": "gaugelink.visualizer.v1",
     "source": {
       "label": "SYNTHETIC DEMONSTRATION",
       "live": false,

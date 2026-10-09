@@ -574,7 +574,7 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("finish", "inspect", "report"):
         p = commands.add_parser(name); p.add_argument("directory")
     p = commands.add_parser("restore-raw"); p.add_argument("directory"); p.add_argument("--output", required=True)
-    p = commands.add_parser("visualize", help="Export a local read-only Behind the Wires workspace")
+    p = commands.add_parser("visualize", help="Export a local read-only GaugeLink workspace")
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument("--run", help="Validated retained Station run")
     source.add_argument("--demo-scenario", choices=("normal", "malformed", "interrupted", "empty"),

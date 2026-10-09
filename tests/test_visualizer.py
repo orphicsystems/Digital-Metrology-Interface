@@ -1,4 +1,4 @@
-"""Offline tests for the read-only Behind the Wires projection."""
+"""Offline tests for the read-only GaugeLink projection."""
 from __future__ import annotations
 
 from copy import deepcopy
@@ -137,7 +137,7 @@ def test_failure_and_empty_states_do_not_invent_analysis():
 
 
 def test_export_is_no_clobber_and_contains_no_remote_dependencies(tmp_path):
-    output = tmp_path / "behind-the-wires.html"
+    output = tmp_path / "gaugelink.html"
     result = visualizer.export(output, scenario="normal")
     raw = output.read_bytes()
     assert result["new_acquisition"] is False and result["new_execution"] is False

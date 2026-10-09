@@ -43,7 +43,7 @@ def render(model: dict[str, Any]) -> bytes:
     """Render one self-contained neutral page from a validated view model."""
     validate_model(model)
     replay = files("gaugelink.visualizer").joinpath("replay.js").read_text(encoding="utf-8")
-    title = f"Behind the Wires — {model['source']['label']}"
+    title = f"GaugeLink — {model['source']['label']}"
     before, after = _HTML.split("__REPLAY__", 1)
     page = (before.replace("__TITLE__", html.escape(title)).replace("__MODEL__", _json_for_script(model))
             + replay + after)
@@ -90,7 +90,7 @@ pre{white-space:pre-wrap;font-family:var(--font-data);background:var(--color-can
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body><main>
-<header data-component="run-metadata"><p>GaugeLink / NCP · neutral test shell</p><h1>Behind the Wires</h1><p id="mode"></p><p id="notes"></p><div class="meta" id="metadata"></div></header>
+<header data-component="run-metadata"><p>GaugeLink / NCP · neutral test shell</p><h1>GaugeLink</h1><p id="mode"></p><p id="notes"></p><div class="meta" id="metadata"></div></header>
 <section data-component="measurement-trace"><h2>Measurement trace</h2><small id="traceBasis"></small><div id="trace"></div><div class="controls"><button id="prev" type="button">Previous</button><button id="play" type="button">Play</button><input id="scrub" type="range" min="0" value="0" aria-label="Select recorded event"><button id="zoomOut" type="button">Zoom out</button><button id="zoomIn" type="button">Zoom in</button></div><small id="windowNote"></small></section>
 <section data-component="processing-map"><h2>Processing map</h2><small>Logical data flow. This is not an electrical simulation.</small><ol id="stages"></ol></section>
 <section data-component="evidence-inspector"><h2>Evidence</h2><p><strong id="reading">—</strong> <span id="unit"></span> <span id="eventStatus"></span></p><dl id="evidence"></dl><pre id="raw"></pre></section>

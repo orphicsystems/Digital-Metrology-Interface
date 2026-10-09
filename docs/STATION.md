@@ -24,14 +24,14 @@ another computational execution. Original core `demo`, `capture`, `verify`,
 `replay` and `export`, as well as the existing SDK, pinwheel and reference commands,
 remain available. `gaugelink station --help` lists the new commands.
 
-### Behind the Wires replay workspace
+### GaugeLink replay workspace
 
 Export the synchronized logical data-flow view to a new file outside the retained
 run, then open it directly in a browser:
 
 ```sh
 python -m gaugelink station visualize --run station-demo \
-  --output behind-the-wires.html
+  --output gaugelink.html
 ```
 
 The command first validates the Station manifest and native NCP evidence. It does

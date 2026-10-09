@@ -9,7 +9,7 @@ import math
 from pathlib import Path
 from typing import Any
 
-SCHEMA = "gaugelink.behind-the-wires.v1"
+SCHEMA = "gaugelink.visualizer.v1"
 SCENARIOS = ("normal", "malformed", "interrupted", "empty")
 MAX_EVENTS = 4096
 DIAGNOSTIC_STATUSES = {"rejected", "interrupted", "recovered", "unlinked"}
