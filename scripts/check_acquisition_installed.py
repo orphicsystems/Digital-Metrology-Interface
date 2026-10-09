@@ -6,8 +6,10 @@ Native decoding, journal, study, measurements, replay and MCP are real consumers
 from contextlib import redirect_stdout
 from datetime import datetime, timezone
 import argparse
+import base64
 import hashlib
 import importlib.metadata as metadata
+from importlib.resources import files
 import importlib.util
 import io as stdio
 import json
@@ -35,7 +37,12 @@ def main():
         if sys.prefix==sys.base_prefix: raise ValueError('Require an isolated installed environment')
         import gaugelink, ciw, pytest
         from gaugelink import link_sdk
+        from gaugelink.contracts import canonical
+        from gaugelink.journal import Journal, validate_evidence
+        from gaugelink.net_bridge import export_net
         from ciw import link_contract as c, link_study as study, link_study_io as io
+        from ciw.control_contracts import validate_artifact
+        from ciw.data_sources import descriptor, native_record
         for name,module,wheel in [('gaugelink',gaugelink,args.product_wheel),('ciw',ciw,args.net_wheel)]:
             package=Path(module.__file__).resolve().parent
             if not package.is_relative_to(Path(sys.prefix).resolve()):
@@ -55,6 +62,27 @@ def main():
         report['versions']={name:metadata.version(name) for name in pins}
         if report['versions']!=pins: raise ValueError('Exact dependency pins required')
         report['net_runtime']=study.runtime_identity()
+        fixture=files('gaugelink').joinpath('fixtures')
+        with Journal(root/'paired-data-source.sqlite3') as journal:
+            manifest,_=journal.capture(fixture.joinpath('readings.jsonl').read_bytes(),
+                fixture.joinpath('context.json').read_bytes(),'gaugelink.jsonl.v1')
+            evidence=journal.load(manifest['capture_id'])
+        source_record=export_net(evidence,dataset_id='gaugelink/paired-qualification')
+        native=native_record(source_record)
+        payload=base64.b64decode(''.join(native['metadata']['payload_chunks']),validate=True)
+        validate_artifact(native,payload)
+        if payload!=canonical(evidence) or validate_evidence(json.loads(payload))!=evidence:
+            raise ValueError('Paired ciw.data_sources round-trip changed GaugeLink evidence bytes')
+        source_descriptor=descriptor(source_record)
+        if (source_record['schema']!='ciw.data-source.v1' or native['schema']!='ciw.artifact.v1'
+                or source_descriptor['physical_validation']!='not_performed'
+                or source_descriptor['state_admission']!='not_performed'):
+            raise ValueError('Paired ciw.data_sources envelope changed qualification or admission authority')
+        report['paired_data_source']={'module':'ciw.data_sources','required':True,
+            'source_schema':source_record['schema'],'native_schema':native['schema'],
+            'payload_bytes':len(payload),'payload_sha256':hashlib.sha256(payload).hexdigest(),
+            'byte_preserving_round_trip':True,'physical_validation':'not_performed',
+            'state_admission':'not_performed'}
         test=root/'test_acquisition.py';shutil.copyfile(source/'tests/test_acquisition.py',test)
         report['test_helper_sha256']=hashlib.sha256(test.read_bytes()).hexdigest()
         station_test=root/'test_station_bounds.py'

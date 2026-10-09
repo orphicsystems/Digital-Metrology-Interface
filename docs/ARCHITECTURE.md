@@ -4,7 +4,10 @@ Historical dependency-free core design. The current product consolidates four
 observational profiles under GaugeLink; see [UNIFIED_LINK](UNIFIED_LINK.md),
 [Station](STATION.md) and [market readiness](COMPLIANCE_READINESS.md). The Station
 path already uses the shared Link runtime. The original `ciw.data_sources` bridge
-described below is unavailable in the current tested Link dependency.
+described below was unavailable in an earlier tested Link dependency. That result
+is retained as historical compatibility evidence; it is not acceptable for the
+exact paired GaugeLink/NCP integration profile. The paired profile now requires
+`ciw.data_sources` and an exact byte-preserving evidence round-trip.
 
 
 ## Ownership
@@ -31,6 +34,12 @@ Public interfaces used:
 The GaugeLink evidence payload includes a fully revalidated manifest and base64-encoded original input/context bytes. The bridge supplies those payload bytes to NET's artifact builder, and validates the artifact against those exact bytes. The artifact metadata retains the payload as ordered base64 chunks (`payload_encoding: base64-chunks-v1`), allowing recovery without an external file path. Chunking respects NET's bounded metadata strings.
 
 With `--format artifact`, GaugeLink returns the existing `ciw.artifact.v1` directly after native validation. This uses no data-source wrapper and retains the same complete payload. The default legacy export requires `ciw.data_sources`: NET then retains the artifact as `ciw.data-source.v1`, family `artifact`, revision 1, with no parent source. NET's own builders create its canonical hashes and seals. GaugeLink SHA256 identifiers are separate and are never asserted to equal NET content identities. NET's package version is retained for traceability; package version alone is not a source revision pin.
+
+Compatibility checks for a core-only installation or an older NET installation
+retain the explicit missing-module refusal. The pinned paired qualification is a
+different profile: missing `ciw.data_sources`, a changed payload byte, or changed
+physical-validation/state-admission authority fails that profile. An expected
+compatibility refusal cannot satisfy paired integration.
 
 The artifact handoff is deliberately lossless. It does not project decimal values into binary floats, convert scalar expanded uncertainty into covariance, or infer a measurement frame. A future observation-stream projection needs explicit, tested mapping and preservation evidence before it can replace this handoff.
 

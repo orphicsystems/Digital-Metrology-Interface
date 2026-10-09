@@ -199,7 +199,11 @@ The integrated dependency is `atomtrapping/Notations-Control-Protocol` commit
 `d242abd94f55dc415f1919a22dcddca337fa9485`. All three native GaugeLink workflows pin
 that same commit. Build and install GaugeLink and NCP as one reviewed pair; the
 shared package version `0.1.0` alone does not identify a compatible implementation.
-Missing required Link modules fail the installed gate.
+Missing required Link modules fail the installed gate. The paired profile explicitly
+requires `ciw.data_sources`; it exports a native data-source envelope, recovers the
+embedded artifact, validates it, and compares the recovered payload with the canonical
+GaugeLink evidence bytes. The receipt records the payload hash and confirms that
+physical validation and state admission remain `not_performed`.
 
 The paired NCP package includes the native typed-data owner. Measurement
 attachment preserves the same live Workbench and its configured provider bindings,
@@ -213,7 +217,9 @@ and [provider preparation](https://github.com/atomtrapping/Notations-Control-Pro
 Qualification uses complementary installed environments. The Linux full suite
 requires its genuine PTY/TTY cases; its one absent-NCP case runs separately in an
 environment where NCP is actually absent. The core workflow explicitly checks
-that one case executed without a skip. The acquisition qualifier runs its 194
+that one case executed without a skip. Older or NCP-free compatibility checks may
+accept the documented missing-`data_sources` refusal; the paired profile cannot.
+The acquisition qualifier runs its 194
 required cases and three labelled synthetic acquisition/analysis/replay/MCP
 journeys. Full-suite and acquisition counts overlap and are not added together.
 The ten ideal-wire design cases preserve nominal, injected-fault and absent-
@@ -245,3 +251,10 @@ runner or executed steps is not a test pass. Raw local corpus and audit receipts
 are excluded from source publication. These software and modelling checks do
 not identify a physical assembly or establish calibration, safety/EMC conformity
 or product certification.
+
+On 9 October 2026, the GitHub check-run annotations for the consolidated branch
+stated: `The job was not started because an Actions budget is preventing further
+use.` The affected jobs retained `runner_id=0`, empty step lists and zero billable
+runtime. This establishes an account/repository budget gate rather than a source,
+workflow-assertion or test failure. No budget or credential setting was changed;
+hosted qualification remains held while local checks continue separately.
