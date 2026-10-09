@@ -48,7 +48,8 @@ def _event(event_id: str, index: int, raw: bytes, *, value: float | None = None,
         "unit": unit,
         "status": status,
         "recordedTime": None if tick is None else f"host receipt tick {tick}",
-        "recordedTick": tick,
+        # Host ticks routinely exceed JavaScript's safe integer range.
+        "recordedTick": None if tick is None else str(tick),
         "acquisitionTime": None,
         "error": error,
         "path": list(path),
@@ -179,11 +180,19 @@ def _retained_events(root: Path, status: str) -> tuple[list[dict[str, Any]], dic
             by_tick.setdefault(tick, []).append(row)
 
     events: list[dict[str, Any]] = []
+    observations_by_tick: dict[int, list[tuple[int, dict[str, Any]]]] = {}
+    unlinked_observations: list[tuple[int, dict[str, Any]]] = []
     for observation_index, observation in enumerate(observations):
-        raw = c.unpack(observation["raw"], c.MAX_RAW)
         tick = observation.get("receipt_tick")
-        linked = by_tick.pop(tick, []) if type(tick) is int else []
-        if linked:
+        if type(tick) is int:
+            observations_by_tick.setdefault(tick, []).append((observation_index, observation))
+        else:
+            unlinked_observations.append((observation_index, observation))
+    for tick, linked in by_tick.items():
+        sources = observations_by_tick.pop(tick, [])
+        if len(sources) == 1:
+            observation_index, observation = sources[0]
+            raw = c.unpack(observation["raw"], c.MAX_RAW)
             for decoded_index, row in enumerate(linked):
                 value = row.get("value")
                 if type(value) is bool or not isinstance(value, (int, float)) or not math.isfinite(value):
@@ -193,22 +202,44 @@ def _retained_events(root: Path, status: str) -> tuple[list[dict[str, Any]], dic
                     len(events), raw, value=value, unit=row.get("unit"), tick=tick,
                 )
                 event["acquisitionTime"] = row.get("acquired_at")
-                event["sourceLink"] = "NCP receipt_tick"
+                event["sourceLink"] = (
+                    "NCP receipt_tick; exact reading byte span linked"
+                    if len(linked) == 1 else
+                    f"NCP receipt_tick; {len(linked)} readings share this byte chunk, exact spans unknown"
+                )
                 events.append(event)
         else:
-            events.append(_event(
-                f"retained-chunk-{observation_index:04}", len(events), raw, status="rejected",
-                tick=tick, error="No decoded measurement linked to this retained byte chunk",
-            ))
-    for rows in by_tick.values():
-        for row in rows:
+            for row in linked:
+                events.append(_event(
+                    str(row.get("id") or f"unlinked-decoded-{len(events):04}"), len(events), b"",
+                    value=row.get("value") if isinstance(row.get("value"), (int, float)) else None,
+                    unit=row.get("unit"), status="unlinked", tick=tick,
+                    error=("Decoded measurement cannot be uniquely linked to retained bytes: "
+                           f"{len(sources)} chunks share this receipt tick"),
+                    path=("decode", "validate", "retain", "analysis", "report"),
+                ))
+                events[-1]["sourceLink"] = "unresolved receipt-tick linkage"
+    for rows in observations_by_tick.values():
+        unlinked_observations.extend(rows)
+    for observation_index, observation in unlinked_observations:
+        raw = c.unpack(observation["raw"], c.MAX_RAW)
+        tick = observation.get("receipt_tick")
+        events.append(_event(
+            f"retained-chunk-{observation_index:04}", len(events), raw, status="unlinked",
+            tick=tick, error="Retained byte chunk has no uniquely linked decoded measurement",
+            path=("instrument", "interface", "bytes"),
+        ))
+        events[-1]["sourceLink"] = "unresolved receipt-tick linkage"
+    for row in decoded_rows:
+        if type(row.get("receipt_tick")) is not int:
             events.append(_event(
                 str(row.get("id") or f"unlinked-decoded-{len(events):04}"), len(events), b"",
                 value=row.get("value") if isinstance(row.get("value"), (int, float)) else None,
-                unit=row.get("unit"), status="accepted", tick=row.get("receipt_tick"),
-                error="Decoded measurement has no uniquely linked retained byte chunk",
+                unit=row.get("unit"), status="unlinked", tick=None,
+                error="Decoded measurement has no receipt tick for byte linkage",
+                path=("decode", "validate", "retain", "analysis", "report"),
             ))
-            events[-1]["sourceLink"] = "unlinked"
+            events[-1]["sourceLink"] = "unresolved: receipt tick absent"
 
     result = None
     if status == "COMPLETE":
@@ -275,8 +306,9 @@ def export(output: str | Path, *, directory: str | Path | None = None,
         raise ValueError("Choose exactly one retained run or synthetic demonstration")
     destination = Path(output)
     if directory is not None:
-        root = Path(directory).absolute()
-        if destination.absolute().is_relative_to(root):
+        root = Path(directory).resolve(strict=True)
+        resolved_destination = destination.parent.resolve(strict=True) / destination.name
+        if resolved_destination.is_relative_to(root):
             raise ValueError("Choose a visualizer output outside the retained run")
         model = retained_model(directory)
     else:
@@ -306,12 +338,12 @@ _HTML = r"""<!doctype html>
 @media(prefers-color-scheme:light){:root{--bg:#e8f0f1;--panel:#f9fcfc;--panel2:#edf4f5;--line:#c3d3d6;--text:#132126;--muted:#526970;--cyan:#007d7e;--cyan2:#1da6a4;--amber:#9b5a00;--red:#b22d28;--ok:#167352;--shadow:0 24px 80px #58707822}}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}body{background-image:radial-gradient(circle at 75% -10%,#1b5a6040,transparent 35%)}button,input{font:inherit}button{color:inherit}
 .shell{max-width:1680px;margin:auto;padding:26px}.top{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:22px}.eyebrow{color:var(--cyan);font:700 11px/1.2 monospace;letter-spacing:.16em;text-transform:uppercase}.title{font-size:clamp(26px,3vw,44px);letter-spacing:-.045em;margin:7px 0 4px}.sub{color:var(--muted);max-width:720px}.badge{border:1px solid var(--cyan2);background:#168c8d18;color:var(--cyan);border-radius:999px;padding:8px 12px;font:700 11px monospace;letter-spacing:.08em;white-space:nowrap}.badge.warn{border-color:var(--amber);color:var(--amber);background:#f3b75f12}
-.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}.fact,.card{background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow)}.fact{padding:14px 16px}.fact b{display:block;font:650 18px monospace;margin-top:3px}.label{color:var(--muted);font:700 10px monospace;letter-spacing:.12em;text-transform:uppercase}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}.fact,.card{background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow)}.fact{padding:14px 16px;min-width:0}.fact b{display:block;font:650 18px monospace;margin-top:3px;overflow-wrap:anywhere}.label{color:var(--muted);font:700 10px monospace;letter-spacing:.12em;text-transform:uppercase}
 .workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(330px,.75fr);gap:14px}.card{overflow:hidden}.card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 17px;border-bottom:1px solid var(--line)}.card-head h2{font-size:13px;letter-spacing:.02em;margin:0}.card-head small{color:var(--muted)}.trace-card{min-height:420px}.trace-wrap{position:relative;padding:14px 14px 0}.trace{width:100%;height:245px;display:block;background:linear-gradient(var(--panel2),var(--panel));border:1px solid var(--line);border-radius:9px;touch-action:none}.trace .grid{stroke:var(--line);stroke-width:1}.trace .line{fill:none;stroke:var(--cyan);stroke-width:2.5}.trace .gap{fill:none;stroke:var(--amber);stroke-width:2;stroke-dasharray:5 5}.trace .point{fill:var(--panel);stroke:var(--cyan);stroke-width:2;cursor:pointer}.trace .point.bad{stroke:var(--red)}.trace .point.selected{fill:var(--cyan);stroke:var(--text);stroke-width:3}.empty{height:245px;display:grid;place-items:center;color:var(--muted);border:1px dashed var(--line);border-radius:9px;text-align:center}.controls{display:grid;grid-template-columns:auto auto minmax(120px,1fr) auto auto;align-items:center;gap:9px;padding:13px 2px}.control{border:1px solid var(--line);background:var(--panel2);border-radius:7px;padding:7px 10px;cursor:pointer}.control:hover,.control:focus-visible{border-color:var(--cyan);outline:none}.scrub{accent-color:var(--cyan);width:100%}.window-note{padding:0 16px 14px;color:var(--muted);font-size:12px}
 .pipeline{grid-column:1/-1}.stages{display:grid;grid-template-columns:repeat(8,minmax(110px,1fr));gap:18px;padding:20px;overflow:auto}.stage{position:relative;min-height:94px;padding:13px;border:1px solid var(--line);background:var(--panel2);border-radius:9px}.stage:not(:last-child):after{content:"";position:absolute;left:100%;top:45px;width:19px;border-top:1px solid var(--line)}.stage.active{border-color:var(--cyan);box-shadow:inset 0 0 0 1px var(--cyan2),0 0 22px #42d9d219}.stage.blocked{border-color:var(--red)}.stage-num{font:700 10px monospace;color:var(--cyan)}.stage b{display:block;font-size:12px;margin:9px 0 4px}.stage small{color:var(--muted)}.pulse{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--cyan);right:-13px;top:42px;opacity:0}.playing .stage.active:not(:last-child) .pulse{animation:travel .8s ease infinite}@keyframes travel{0%{transform:translateX(-8px);opacity:0}50%{opacity:1}100%{transform:translateX(9px);opacity:0}}
 .side{display:grid;gap:14px;align-content:start}.details{padding:16px}.reading{display:flex;align-items:baseline;gap:8px;margin:2px 0 18px}.reading strong{font:650 34px monospace;letter-spacing:-.05em}.reading span{color:var(--muted)}.kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px 12px;border-top:1px solid var(--line);padding:11px 0}.kv dt{color:var(--muted)}.kv dd{margin:0;font-family:ui-monospace,monospace;overflow-wrap:anywhere}.raw{padding:12px;background:#05090c;color:#a8f3ed;border:1px solid var(--line);border-radius:7px;font:12px/1.7 ui-monospace,monospace;white-space:pre-wrap;overflow:auto;max-height:130px}.status{font:700 10px monospace;letter-spacing:.08em}.status.ok{color:var(--ok)}.status.warn{color:var(--amber)}.status.bad{color:var(--red)}.health-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px}.health{padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}.health b{display:block;margin-top:6px;font:700 11px monospace}.callout{margin:0 14px 14px;padding:11px;border-left:3px solid var(--amber);background:#f3b75f0e;color:var(--muted)}
 .footer{display:flex;justify-content:space-between;gap:20px;color:var(--muted);font-size:11px;padding:16px 2px}.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@media(max-width:980px){.workspace{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.facts{grid-template-columns:1fr 1fr}.stages{grid-template-columns:repeat(8,150px)}}@media(max-width:650px){.shell{padding:16px}.top{display:block}.badge{display:inline-block;margin-top:14px}.side{grid-template-columns:1fr}.facts{grid-template-columns:1fr 1fr}.fact{padding:11px}.controls{grid-template-columns:auto auto 1fr}.controls .zoom{display:none}.trace{height:220px}.footer{display:block}.footer span{display:block;margin:5px 0}}
+@media(max-width:980px){.workspace{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.facts{grid-template-columns:1fr 1fr}.stages{grid-template-columns:repeat(8,150px)}}@media(max-width:650px){.shell{padding:16px}.top{display:block}.badge{display:inline-block;margin-top:14px}.side{grid-template-columns:1fr}.facts{grid-template-columns:1fr}.fact{padding:11px}.controls{grid-template-columns:auto auto 1fr}.controls .zoom{display:none}.trace{height:220px}.footer{display:block}.footer span{display:block;margin:5px 0}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style></head>
 <body><main class="shell" id="app">
@@ -340,14 +372,15 @@ let selected=0,playing=false,timer=null,windowSize=Math.min(m.rendering.visibleW
 const text=(id,v)=>$(id).textContent=v??"Unknown", statusClass=v=>/FAULT|REJECT|ERROR|INTERRUPT|UNAVAILABLE/.test(v)?"bad":/UNKNOWN|NOT_|INCOMPLETE|HELD/.test(v)?"warn":"ok";
 text("modeBadge",m.source.label);$("modeBadge").classList.toggle("warn",m.source.mode==="synthetic");text("runState",m.summary.status);text("eventCount",String(m.summary.events));text("captureStop",m.summary.termination);text("qualification",m.health.physicalQualification);text("traceBasis",m.summary.recordedTimestampBasis);text("sourceRef",`${m.source.runId} · ${m.source.manifestId||"no retained manifest (synthetic)"}`);
 $("scrub").max=Math.max(0,m.events.length-1);$("scrub").disabled=!m.events.length;["prev","play","zoomIn","zoomOut"].forEach(id=>$(id).disabled=!m.events.length);
-function esc(v){return String(v??"Unknown")}function kv(rows){return rows.map(([a,b])=>`<div class="kv"><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("")}
+function esc(v){return String(v??"Unknown").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function kv(rows){return rows.map(([a,b])=>`<div class="kv"><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}
 function visible(){if(m.events.length<=windowSize)return [0,m.events.length];const half=Math.floor(windowSize/2);let a=Math.max(0,selected-half),b=Math.min(m.events.length,a+windowSize);a=Math.max(0,b-windowSize);return[a,b]}
 function trace(){const host=$("traceHost");if(!m.events.length){host.innerHTML='<div class="empty"><div><b>No retained readings</b><br>Empty is a valid, explicit run state.</div></div>';return}
  const [a,b]=visible(),rows=m.events.slice(a,b),values=rows.map(e=>e.value).filter(Number.isFinite);let lo=Math.min(...values),hi=Math.max(...values);if(!values.length){lo=0;hi=1}if(lo===hi){lo-=.5;hi+=.5}const W=900,H=245,p=34,x=i=>p+(i-a)*((W-p*2)/Math.max(1,b-a-1)),y=v=>H-p-(v-lo)*((H-p*2)/(hi-lo));
  let grid="";for(let i=0;i<5;i++){const yy=p+i*(H-p*2)/4;grid+=`<line class="grid" x1="${p}" x2="${W-p}" y1="${yy}" y2="${yy}"/>`}
- const points=rows.map((e,i)=>{const xx=x(a+i),yy=Number.isFinite(e.value)?y(e.value):H-p;return `<circle tabindex="0" role="button" aria-label="Select ${e.id}" data-i="${a+i}" class="point ${e.status==="rejected"||e.status==="interrupted"?"bad":""} ${a+i===selected?"selected":""}" cx="${xx}" cy="${yy}" r="${a+i===selected?6:4}"/>`}).join("");
- const good=rows.map((e,i)=>Number.isFinite(e.value)?`${x(a+i)},${y(e.value)}`:null).filter(Boolean).join(" ");
- host.innerHTML=`<svg class="trace" viewBox="0 0 ${W} ${H}" aria-label="Force trace"><g>${grid}</g>${good?`<polyline class="line" points="${good}"/>`:""}${points}<text x="${p}" y="18" fill="var(--muted)" font-size="11">${esc(m.events.find(e=>e.unit)?.unit||"value unknown")}</text></svg>`;
+ const points=rows.map((e,i)=>{const xx=x(a+i),yy=Number.isFinite(e.value)?y(e.value):H-p;return `<circle tabindex="0" role="button" aria-label="Select ${esc(e.id)}" data-i="${a+i}" class="point ${e.status==="rejected"||e.status==="interrupted"||e.status==="unlinked"?"bad":""} ${a+i===selected?"selected":""}" cx="${xx}" cy="${yy}" r="${a+i===selected?6:4}"/>`}).join("");
+ const segments=[];let segment=[];rows.forEach((e,i)=>{if(Number.isFinite(e.value))segment.push(`${x(a+i)},${y(e.value)}`);else{if(segment.length)segments.push(segment);segment=[]}});if(segment.length)segments.push(segment);
+ const lines=segments.map(points=>`<polyline class="${points.length>1?"line":"gap"}" points="${points.join(" ")}"/>`).join("");
+ host.innerHTML=`<svg class="trace" viewBox="0 0 ${W} ${H}" aria-label="Force trace"><g>${grid}</g>${lines}${points}<text x="${p}" y="18" fill="var(--muted)" font-size="11">${esc(m.events.find(e=>e.unit)?.unit||"value unknown")}</text></svg>`;
  host.querySelectorAll(".point").forEach(el=>{el.onclick=()=>select(+el.dataset.i);el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(+el.dataset.i)}}});
  text("windowNote",m.events.length>windowSize?`Rendering events ${a+1}–${b} of ${m.events.length}; retained source is unchanged.`:`All ${m.events.length} retained event${m.events.length===1?"":"s"} shown.`)}
 function detail(){const e=m.events[selected];if(!e){text("position","0 / 0");text("reading","—");text("unit","");text("eventStatus","NO DATA");$("evidence").innerHTML=kv([["Linkage","No evidence to link"],["Recorded time","Unknown"]]);text("raw","No bytes retained.");return}
@@ -355,13 +388,13 @@ function detail(){const e=m.events[selected];if(!e){text("position","0 / 0");tex
  $("evidence").innerHTML=kv([["Event ID",e.id],["Recorded time",e.recordedTime||"Unknown"],["Sensor time",e.acquisitionTime||"Unknown"],["Byte count",e.byteCount],["Evidence link",e.sourceLink],["Error",e.error||"None recorded"]]);text("raw",`HEX  ${e.rawHex||"(empty)"}\nTEXT ${e.rawText||"(empty)"}`)}
 function provenance(){const r=m.analysis,e=m.events[selected],linked=r&&e&&r.sourceEventIds.includes(e.id);if(!r){$("analysis").innerHTML=`<div class="status warn">ANALYSIS UNAVAILABLE</div>${kv([["Reason","No completed retained result"],["Uncertainty","Unknown"],["Calibration",m.health.calibration]])}`;return}
  $("analysis").innerHTML=`<div class="reading"><strong>${Number.isFinite(r.value)?r.value.toFixed(3):"—"}</strong><span>${esc(r.unit)}</span></div><div class="status ${linked?"ok":"warn"}">${linked?"SELECTED EVENT CONTRIBUTES":"SELECTED EVENT NOT LINKED"}</div>${kv([["Result ID",r.id],["Transformation",r.transformation],["Algorithm",r.algorithmVersion],["Source readings",r.sourceEventIds.length],["Uncertainty",r.uncertainty??"Unknown"],["Nominal",r.nominalComparison??"Unknown"],["Arithmetic audit",r.audit??"Unknown"],["Calibration ref",m.profile.calibrationRef??"Unknown"]])}`;}
-function pipeline(){const e=m.events[selected],path=e?e.path:[];$("stages").innerHTML=m.stages.map((s,i)=>`<div class="stage ${path.includes(s.id)?"active":""} ${e&&e.status==="rejected"&&s.id==="validate"?"blocked":""}"><span class="stage-num">0${i+1}</span><b>${s.label}</b><small>${s.detail}</small><i class="pulse"></i></div>`).join("");$("app").classList.toggle("playing",playing)}
-function health(){const labels={transport:"Transport health",dataCompleteness:"Data completeness",analysis:"Analysis availability",physicalQualification:"Physical qualification",calibration:"Calibration evidence"};$("health").innerHTML=Object.entries(m.health).map(([k,v])=>`<div class="health"><span class="label">${labels[k]}</span><b class="${statusClass(v)}">${v}</b></div>`).join("")}
+function pipeline(){const e=m.events[selected],path=e?e.path:[];$("stages").innerHTML=m.stages.map((s,i)=>`<div class="stage ${path.includes(s.id)?"active":""} ${e&&e.status==="rejected"&&s.id==="validate"?"blocked":""}"><span class="stage-num">0${i+1}</span><b>${esc(s.label)}</b><small>${esc(s.detail)}</small><i class="pulse"></i></div>`).join("");$("app").classList.toggle("playing",playing)}
+function health(){const labels={transport:"Transport health",dataCompleteness:"Data completeness",analysis:"Analysis availability",physicalQualification:"Physical qualification",calibration:"Calibration evidence"};$("health").innerHTML=Object.entries(m.health).map(([k,v])=>`<div class="health"><span class="label">${esc(labels[k]||k)}</span><b class="${statusClass(v)}">${esc(v)}</b></div>`).join("")}
 function draw(){trace();detail();provenance();pipeline();$("scrub").value=selected}
 function select(i,announce=true){selected=Math.max(0,Math.min(m.events.length-1,i));draw();if(announce&&m.events[selected])text("announce",`Selected ${m.events[selected].id}`)}
 function stop(){playing=false;clearInterval(timer);timer=null;text("play","Play");pipeline()}function play(){if(playing){stop();return}playing=true;text("play","Pause");pipeline();timer=setInterval(()=>{if(selected>=m.events.length-1){stop();return}select(selected+1,false)},650)}
 $("prev").onclick=()=>select(selected-1);$("play").onclick=play;$("scrub").oninput=e=>select(+e.target.value);$("zoomIn").onclick=()=>{windowSize=Math.max(12,Math.floor(windowSize/1.6));trace()};$("zoomOut").onclick=()=>{windowSize=Math.min(m.rendering.visibleWindow,Math.ceil(windowSize*1.6));trace()};
-document.addEventListener("keydown",e=>{if(e.target.matches("input"))return;if(e.key==="ArrowRight")select(selected+1);else if(e.key==="ArrowLeft")select(selected-1);else if(e.key==="Home")select(0);else if(e.key==="End")select(m.events.length-1);else if(e.key===" "){e.preventDefault();play()}});
+document.addEventListener("keydown",e=>{if(e.target.closest("button,input,a,select,textarea"))return;if(e.key==="ArrowRight")select(selected+1);else if(e.key==="ArrowLeft")select(selected-1);else if(e.key==="Home")select(0);else if(e.key==="End")select(m.events.length-1);else if(e.key===" "){e.preventDefault();play()}});
 health();draw()})();
 </script></body></html>
 """

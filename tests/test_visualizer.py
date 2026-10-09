@@ -43,6 +43,7 @@ def test_normal_events_and_result_share_stable_evidence_ids():
                for row in model["events"])
     assert model["analysis"]["uncertainty"] is None
     assert model["health"]["calibration"] == "UNKNOWN"
+    assert all(type(row["recordedTick"]) is str for row in model["events"])
 
 
 def test_failure_and_empty_states_do_not_invent_analysis():
@@ -74,10 +75,22 @@ def test_export_is_no_clobber_and_contains_no_remote_dependencies(tmp_path):
 def test_script_embedding_cannot_be_terminated_by_untrusted_text():
     model = visualizer.synthetic_model("normal")
     model["events"][0]["rawText"] = "</script><script>alert(1)</script>"
+    model["events"][0]["id"] = '"><img src=x onerror=alert(2)>'
     raw = visualizer.render(model)
     assert raw.count(b"</script>") == 2  # view-model and application script
     assert b"</script><script>alert" not in raw
     assert embedded(raw)["events"][0]["rawText"].startswith("</script>")
+    assert b"function esc(v)" in raw and b"&amp;" in raw and b"&#39;" in raw
+
+
+def test_symlinked_output_parent_cannot_write_inside_retained_run(tmp_path):
+    retained = tmp_path / "retained"
+    retained.mkdir()
+    alias = tmp_path / "alias"
+    alias.symlink_to(retained, target_is_directory=True)
+    with pytest.raises(ValueError, match="outside"):
+        visualizer.export(alias / "projection.html", directory=retained)
+    assert not (retained / "projection.html").exists()
 
 
 def test_long_projection_uses_bounded_rendering_without_dropping_model_events():
