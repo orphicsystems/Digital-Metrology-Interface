@@ -24,6 +24,37 @@ another computational execution. Original core `demo`, `capture`, `verify`,
 `replay` and `export`, as well as the existing SDK, pinwheel and reference commands,
 remain available. `gaugelink station --help` lists the new commands.
 
+### Behind the Wires replay workspace
+
+Export the synchronized logical data-flow view to a new file outside the retained
+run, then open it directly in a browser:
+
+```sh
+python -m gaugelink station visualize --run station-demo \
+  --output behind-the-wires.html
+```
+
+The command first validates the Station manifest and native NCP evidence. It does
+not reacquire, reconnect, transmit, rerun analysis, or modify the source run. The
+self-contained output links retained host-receipt timing, original byte chunks,
+decoded readings and completed analysis only where those links can be established;
+ambiguous byte-to-reading spans are explicitly marked unresolved. It is a local
+inspection projection, not another evidence store or electrical/wire simulation.
+
+The four deterministic UI demonstrations do not require NCP and remain unmistakably
+synthetic:
+
+```sh
+python -m gaugelink station visualize --demo-scenario normal --output normal.html
+python -m gaugelink station visualize --demo-scenario malformed --output malformed.html
+python -m gaugelink station visualize --demo-scenario interrupted --output interrupted.html
+python -m gaugelink station visualize --demo-scenario empty --output empty.html
+```
+
+Playback timing is illustrative and separate from recorded host receipt ticks.
+Missing sensor timestamps, calibration references and uncertainty remain unknown.
+All variants report physical qualification as `NOT_ESTABLISHED`.
+
 The demonstration drives a genuine Linux pseudo-terminal (PTY), the existing
 receive-only serial transport, DeviceRuntime, Link journal, native projection,
 Session, four scalar operations, measurement review and pinwheel. The synthetic
