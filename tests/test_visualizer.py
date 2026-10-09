@@ -52,6 +52,7 @@ def test_normal_events_and_result_share_stable_evidence_ids():
                for row in model["events"])
     assert model["profile"]["configurationId"] == "synthetic-profile-v1"
     assert model["profile"]["declaredRecordFormat"] == "numeric_and_N_CRLF"
+    assert b".toFixed(" not in visualizer.render(model)
 
 
 def test_failure_and_empty_states_do_not_invent_analysis():
