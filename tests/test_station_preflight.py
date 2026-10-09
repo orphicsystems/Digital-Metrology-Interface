@@ -100,3 +100,41 @@ def test_preflight_refuses_invalid_bounds_before_port_check(monkeypatch):
     with pytest.raises(ValueError, match="invalid acquisition bounds"):
         station.preflight(profile, analysis, "/path/that/must/not/be-inspected",
                           max_records=0)
+
+
+def test_report_reopen_is_read_only_and_grants_no_authority(monkeypatch, tmp_path):
+    dashplate = tmp_path / "analysis" / "dashplate.html"
+    dashplate.parent.mkdir()
+    dashplate.write_text("<html>retained report</html>", encoding="utf-8")
+    retained = {
+        "status": "COMPLETE",
+        "run_id": "run-001",
+        "manifest_id": "sha256:manifest",
+        "directory": str(tmp_path),
+        "report": "analysis/dashplate.html",
+        "inspection_qualification": "HELD",
+        "physical_qualification": "NOT_ESTABLISHED",
+    }
+    monkeypatch.setattr(station, "inspect", lambda directory: retained)
+
+    def refuse_open(*args, **kwargs):
+        raise AssertionError("report reopen must not open a device")
+
+    monkeypatch.setattr(os, "open", refuse_open)
+    result = station.report(tmp_path)
+
+    assert result["status"] == "REPORT_READY"
+    assert result["report"] == str(dashplate)
+    assert result["new_acquisition"] is False
+    assert result["new_execution"] is False
+    assert result["read_only"] is True
+    assert result["run_authorized"] is False
+
+
+def test_report_reopen_refuses_incomplete_analysis(monkeypatch, tmp_path):
+    monkeypatch.setattr(station, "inspect", lambda directory: {
+        "status": "ANALYSIS_INCOMPLETE",
+        "report": None,
+    })
+    with pytest.raises(ValueError, match="completed retained analysis"):
+        station.report(tmp_path)

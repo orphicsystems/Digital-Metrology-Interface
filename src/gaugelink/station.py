@@ -399,6 +399,28 @@ def inspect(directory: str | Path) -> dict[str, Any]:
             "transport_health": health}
 
 
+def report(directory: str | Path) -> dict[str, Any]:
+    """Locate an existing validated Dashplate without acquisition or execution."""
+    result = inspect(directory)
+    if result["status"] != "COMPLETE" or not result["report"]:
+        raise ValueError("A completed retained analysis report is required")
+    path = Path(result["directory"]) / result["report"]
+    if not path.is_file() or path.is_symlink():
+        raise ValueError("Retained report is unavailable or unsafe")
+    return {
+        "status": "REPORT_READY",
+        "run_id": result["run_id"],
+        "manifest_id": result["manifest_id"],
+        "report": str(path),
+        "new_acquisition": False,
+        "new_execution": False,
+        "read_only": True,
+        "run_authorized": False,
+        "inspection_qualification": result["inspection_qualification"],
+        "physical_qualification": result["physical_qualification"],
+    }
+
+
 def run(profile_raw: bytes, analysis_raw: bytes, port: str, output: str | Path, *,
         duration_s: float = 10., allow_read: bool = False,
         synthetic_fixture: bytes | None = None, max_bytes: int = 8192,
@@ -549,7 +571,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-chunks", type=int, default=64)
     p.add_argument("--max-records", type=int, default=32)
     p.add_argument("--idle-timeout", type=float)
-    for name in ("finish", "inspect"):
+    for name in ("finish", "inspect", "report"):
         p = commands.add_parser(name); p.add_argument("directory")
     p = commands.add_parser("restore-raw"); p.add_argument("directory"); p.add_argument("--output", required=True)
     args = parser.parse_args(argv)
@@ -575,6 +597,8 @@ def main(argv: list[str] | None = None) -> int:
                                idle_timeout_s=args.idle_timeout)
         elif args.command == "restore-raw":
             result = restore_raw(args.directory, args.output)
+        elif args.command == "report":
+            result = report(args.directory)
         else:
             result = finish(args.directory) if args.command == "finish" else inspect(args.directory)
         print(json.dumps(result, indent=2, allow_nan=False))

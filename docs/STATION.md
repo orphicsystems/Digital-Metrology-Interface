@@ -102,8 +102,11 @@ calibration, electrical compatibility, sample completeness, safety or EMC perfor
 3. If the physical setup and procedure have been separately approved, repeat those
    bounds with `run` and explicitly add `--allow-read`. Acquisition is finite and
    closes before analysis starts.
-4. Use `inspect` to reopen the retained result and locate `analysis/dashplate.html`.
-   Inspection validates retained evidence without reacquisition or new execution.
+4. Use `inspect` to review the retained result, then use `report` to obtain the
+   validated path to `analysis/dashplate.html`:
+   `python -m gaugelink station report investigation-001`.
+   These commands validate retained evidence without reacquisition or new execution;
+   report output explicitly retains `run_authorized: false`.
 5. Use `finish` only for recovery after a closed capture. It reuses the retained
    capture and does not reopen the instrument. Use `restore-raw` to export the exact
    received byte stream to a new path outside the retained run.

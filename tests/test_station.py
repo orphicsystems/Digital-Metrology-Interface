@@ -166,6 +166,13 @@ def test_finish_and_inspect_do_not_add_execution_occurrences(normal):
     expected = station.inspect(normal)
     assert station.finish(normal) == expected
     assert station.inspect(normal) == expected
+    reopened = station.report(normal)
+    assert reopened["status"] == "REPORT_READY"
+    assert reopened["report"] == str(normal/"analysis/dashplate.html")
+    assert reopened["new_acquisition"] is False and reopened["new_execution"] is False
+    assert reopened["read_only"] is True and reopened["run_authorized"] is False
+    assert reopened["inspection_qualification"] == "HELD"
+    assert reopened["physical_qualification"] == "NOT_ESTABLISHED"
     assert snapshot(normal) == before
 
 
