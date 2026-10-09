@@ -22,6 +22,7 @@ p,small{color:var(--color-muted)}
 .toolbar,nav,.health,.meta,#journeyGoal,#selection{grid-column:1/-1}
 .toolbar,nav,.controls,.journeys,.pills{display:flex;flex-wrap:wrap;gap:var(--space-1);align-items:center}
 .toolbar select,.controls input{flex:1 1 8rem;min-width:0}
+#scrub{min-height:33px;height:33px;accent-color:var(--color-text)}
 .status-row{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(16rem,.85fr);gap:var(--space-3);align-items:start;background:transparent;border:0;padding:0}
 .bars{display:grid;gap:14px}
 .bar-head{display:flex;justify-content:space-between;gap:12px;align-items:end}
@@ -46,10 +47,11 @@ p,small{color:var(--color-muted)}
 .workspace{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(16rem,.9fr);gap:var(--space-3);background:transparent;border:0;padding:0}
 .workspace>article{min-width:0}
 .inset{background:var(--color-inset);color:#d8ece4;border-radius:var(--radius-inset);padding:16px 18px;font:13px/1.55 var(--font-data);min-height:4.5rem}
-.kv,.selection{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:6px 12px;margin:0}
+.kv{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:6px 12px;margin:0}
 dt{color:#8ea39a;font-family:var(--font-data)}
 dd{margin:0;font-family:var(--font-data);overflow-wrap:anywhere}
-.selection{font-size:12px;padding:0;background:transparent;border:0}
+.selection{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;background:transparent;border:0;font-size:12px}
+.selection dt{margin:0}.selection dd{margin:0}.selection dt::after{content:":"}
 .meta,.health{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-1)}
 .meta div,.health div,.status{border:var(--stroke) solid var(--color-line);border-radius:var(--radius-pill);padding:12px 16px;overflow-wrap:anywhere}
 .meta div small,.health div small{letter-spacing:.08em;text-transform:uppercase}
@@ -102,13 +104,13 @@ table{width:100%;border-collapse:collapse;font-family:var(--font-data)}th,td{bor
 <label for="source">Source</label>
 <select id="source" aria-label="Run or demonstration source"></select>
 <span id="sourceKind"></span>
-</div>
 <nav data-component="journey-nav" class="journeys" aria-label="Workspace journeys">
 <button type="button" data-journey="inspect">Inspect</button>
 <button type="button" data-journey="compare">Compare</button>
 <button type="button" data-journey="diagnose">Diagnose</button>
 <button type="button" data-journey="export">Export</button>
 </nav>
+</div>
 <p id="journeyGoal"></p>
 <dl id="selection" class="selection" aria-label="Authoritative selection"></dl>
 <div class="health" data-component="health-strip" id="health" hidden></div>
@@ -122,7 +124,7 @@ table{width:100%;border-collapse:collapse;font-family:var(--font-data)}th,td{bor
 <div id="gaugeScale" aria-hidden="true"></div>
 <div class="readout">
 <p class="label" id="gaugeLabel">Force</p>
-<p class="primary" id="primary">— <span class="unit" id="gaugeUnit"></span></p>
+<p class="primary"><span id="primary">—</span> <span class="unit" id="gaugeUnit"></span></p>
 <p id="primaryUnit" hidden></p>
 <p id="primaryQuantity" hidden></p>
 <p>uncertainty <span id="primaryUncertainty">Unknown</span></p>
