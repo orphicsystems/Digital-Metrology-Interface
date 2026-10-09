@@ -1,0 +1,192 @@
+<!doctype html>
+<!--
+  Figma instrument console (source of the visual shell, not the functional test page):
+  https://www.figma.com/design/vpN4lHkZGumNajkwex7H8V/Behind-the-Wires-Console?node-id=2-68
+  Replay, selection, and scientific meaning stay in gaugelink.visualizer.*; this file
+  only describes the retro-futurist equipment language for a later token mapping.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Behind the Wires · Instrument Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Orbitron:wght@500;700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --color-canvas:#e6ece3; --color-surface:#f4f7f1; --color-inset:#1b1e1c;
+  --color-text:#1a1d1b; --color-muted:#6b736c; --color-line:#2a2e2b;
+  --color-accent:#1a1d1b; --color-warning:#8a6a12; --color-danger:#8d2a22; --color-ok:#24573a;
+  --font-body:"Space Grotesk",system-ui,sans-serif; --font-title:"Orbitron","Eurostile",sans-serif;
+  --font-data:"IBM Plex Mono",ui-monospace,monospace; --space-1:10px; --space-2:22px; --radius:999px;
+}
+*{box-sizing:border-box} html,body{margin:0;background:var(--color-canvas);color:var(--color-text);font:15px/1.4 var(--font-body)}
+body{min-height:100vh}
+.console{max-width:1440px;margin:0 auto;padding:28px 36px 48px;display:grid;gap:22px}
+.mast{display:grid;grid-template-columns:1fr 420px;gap:22px;align-items:start}
+.brand{letter-spacing:.28em;font:700 11px/1 var(--font-title);text-transform:uppercase;color:var(--color-muted)}
+h1{margin:10px 0 6px;font:700 42px/1 var(--font-title);letter-spacing:.08em;text-transform:uppercase}
+.sub{color:var(--color-muted);max-width:42rem}
+.notice{background:var(--color-inset);color:#f2f5f0;border-radius:28px;padding:18px 22px;min-height:118px}
+.notice time{display:block;font:500 12px var(--font-data);letter-spacing:.12em;margin-bottom:8px;opacity:.7}
+.notice b{display:block;font:700 13px var(--font-title);letter-spacing:.16em;margin-bottom:8px}
+.notice p{margin:0;color:#d7ddd6;font-size:14px}
+.rows{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}
+.panel{background:var(--color-surface);border:1.5px solid var(--color-line);border-radius:28px;padding:18px 20px}
+.bar-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin:14px 0 8px}
+.bar-row h2{margin:0;font:700 15px var(--font-title);letter-spacing:.12em}
+.bar-row small,.muted{color:var(--color-muted)}
+.track{height:18px;border:1.5px solid var(--color-line);border-radius:var(--radius);padding:3px}
+.fill{height:100%;background:var(--color-text);border-radius:var(--radius)}
+.fill.warn{background:var(--color-warning)}.fill.bad{width:38%;background:var(--color-danger)}
+.pills{display:grid;gap:12px}
+.pill{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1.5px solid var(--color-line);border-radius:var(--radius);padding:12px 16px 12px 20px;background:var(--color-surface)}
+.pill b{font:700 13px var(--font-title);letter-spacing:.14em}
+.ring{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--font-data);
+  background:conic-gradient(var(--color-text) var(--p), #cdd4c8 0); -webkit-mask:radial-gradient(farthest-side,#0000 62%,#000 63%); mask:radial-gradient(farthest-side,#0000 62%,#000 63%)}
+.hero{grid-column:1/-1;position:relative;min-height:320px;display:grid;place-items:end center;padding:12px 12px 28px;overflow:hidden}
+.ticks{position:absolute;inset:18px 8% 86px;border-radius:999px 999px 0 0;border:0}
+.ticks span{position:absolute;width:3px;height:22px;background:var(--color-text);left:50%;bottom:0;transform-origin:50% 100%}
+.needle{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--color-text);left:38%;bottom:118px}
+.readout{text-align:center;z-index:1}
+.readout .label{font:700 12px var(--font-title);letter-spacing:.32em;margin-bottom:8px}
+.readout .value{font:500 96px/.9 var(--font-data);letter-spacing:-.04em}
+.readout .unit{font:500 28px var(--font-data);color:var(--color-muted)}
+.workspace{display:grid;grid-template-columns:1.4fr .9fr;gap:18px}
+.inset{background:var(--color-inset);color:#d8ece4;border-radius:22px;padding:16px 18px;font:13px/1.55 var(--font-data);min-height:148px}
+.kv{display:grid;grid-template-columns:11rem 1fr;gap:6px 12px;margin:0}
+.kv dt{color:#8ea39a}.kv dd{margin:0}
+.stages{display:flex;gap:8px;overflow:auto;padding-bottom:4px}
+.stage{flex:1;min-width:92px;border:1.5px solid var(--color-line);border-radius:16px;padding:10px;font-size:12px}
+.stage.on{background:var(--color-text);color:var(--color-surface)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.btn{border:1.5px solid var(--color-line);background:transparent;border-radius:var(--radius);padding:8px 14px;font:700 11px var(--font-title);letter-spacing:.12em}
+.scrub{flex:1;accent-color:var(--color-text)}
+.diag{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--color-line);border-radius:var(--radius);padding:8px 12px;font:600 12px var(--font-data)}
+.chip.bad{border-color:var(--color-danger);color:var(--color-danger)}
+.agent ol{margin:8px 0 0;padding-left:1.1rem}
+.agent li{margin:4px 0}
+@media(max-width:980px){.mast,.rows,.workspace{grid-template-columns:1fr}h1{font-size:28px}.readout .value{font-size:64px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="console">
+<header class="mast" data-component="run-metadata">
+  <div>
+    <div class="brand">GaugeLink × NCP · Configuration 001</div>
+    <h1>Behind the Wires</h1>
+    <p class="sub">Retro-futurist scientific console. Logical measurement flow, not an electrical simulation. Replay is inspectable and cannot authorize capture.</p>
+  </div>
+  <aside class="notice">
+    <time>HOST TICK · SEQUENCE 02</time>
+    <b>Synthetic demonstration</b>
+    <p>Replay, not live capture. Physical qualification is not established. Missing calibration and uncertainty remain unknown.</p>
+  </aside>
+</header>
+
+<section class="rows">
+  <div>
+    <div class="bar-row"><div><h2>Transport</h2><small>Bounded receive · no transmit</small></div><span class="muted">BOUNDED_STOP</span></div>
+    <div class="track"><div class="fill" style="width:100%"></div></div>
+    <div class="bar-row"><div><h2>Data completeness</h2><small>Host receipt, not sensor time</small></div><span class="muted">NOT_ESTABLISHED</span></div>
+    <div class="track"><div class="fill warn" style="width:62%"></div></div>
+    <div class="bar-row"><div><h2>Physical qualification</h2><small>Software success is not certification</small></div><span class="muted">NOT_ESTABLISHED</span></div>
+    <div class="track"><div class="fill bad"></div></div>
+  </div>
+  <div class="pills">
+    <div class="pill"><div><b>Analysis</b><br><small>Declared NCP result unavailable in this fixture</small></div><div class="ring" style="--p:0%">NP</div></div>
+    <div class="pill"><div><b>Calibration</b><br><small>No certificate bound</small></div><div class="ring" style="--p:0%">UNK</div></div>
+    <div class="pill"><div><b>Agent grant</b><br><small>Proposal not recorded</small></div><div class="ring" style="--p:8%">NA</div></div>
+  </div>
+</section>
+
+<section class="hero panel" data-component="measurement-trace">
+  <div class="ticks" aria-hidden="true">
+    <span style="transform:rotate(-80deg)"></span><span style="transform:rotate(-64deg)"></span>
+    <span style="transform:rotate(-48deg)"></span><span style="transform:rotate(-32deg)"></span>
+    <span style="transform:rotate(-16deg)"></span><span style="transform:rotate(0deg)"></span>
+    <span style="transform:rotate(16deg)"></span><span style="transform:rotate(32deg)"></span>
+    <span style="transform:rotate(48deg)"></span><span style="transform:rotate(64deg)"></span>
+    <span style="transform:rotate(80deg)"></span>
+  </div>
+  <div class="needle" aria-hidden="true"></div>
+  <div class="readout">
+    <div class="label">Force · Channel CH0</div>
+    <div class="value">2.020 <span class="unit">N</span></div>
+  </div>
+</section>
+
+<section class="workspace">
+  <article class="panel">
+    <div class="bar-row"><h2>Measurement trace</h2><small>synthetic fixture sequence, not recorded time</small></div>
+    <svg viewBox="0 0 800 180" width="100%" height="180" aria-label="Measurement trace">
+      <polyline fill="none" stroke="#1a1d1b" stroke-width="3" points="40,140 260,110 480,80 700,50"/>
+      <circle cx="40" cy="140" r="6" fill="#f4f7f1" stroke="#1a1d1b" stroke-width="2"/>
+      <circle cx="260" cy="110" r="8" fill="#1a1d1b"/>
+      <circle cx="480" cy="80" r="6" fill="#f4f7f1" stroke="#1a1d1b" stroke-width="2"/>
+      <circle cx="700" cy="50" r="6" fill="#f4f7f1" stroke="#1a1d1b" stroke-width="2"/>
+    </svg>
+    <div class="controls">
+      <button class="btn" type="button">Previous</button>
+      <button class="btn" type="button">Play</button>
+      <input class="scrub" type="range" min="0" max="3" value="1" aria-label="Select recorded event">
+      <button class="btn" type="button">Zoom out</button>
+      <button class="btn" type="button">Zoom in</button>
+    </div>
+  </article>
+  <article class="panel" data-component="evidence-inspector">
+    <div class="bar-row"><h2>Evidence</h2><small>accepted · event 2 / 4</small></div>
+    <dl class="kv">
+      <dt>Original token</dt><dd>2.020</dd>
+      <dt>Parsed value</dt><dd>2.02</dd>
+      <dt>Display digits</dt><dd>3</dd>
+      <dt>Instrument resolution</dt><dd>Unknown</dd>
+      <dt>Timestamp origin</dt><dd>synthetic fixture sequence</dd>
+      <dt>Sensor time</dt><dd>Unknown</dd>
+    </dl>
+    <pre class="inset">HEX 32 2e 30 32 30 20 4e 0d 0a
+TEXT 2.020 N\r\n</pre>
+  </article>
+</section>
+
+<section class="panel" data-component="processing-map">
+  <div class="bar-row"><h2>Processing map</h2><small>Logical stages · selected event path</small></div>
+  <div class="stages">
+    <div class="stage on">01 Instrument</div>
+    <div class="stage on">02 Interface</div>
+    <div class="stage on">03 Bytes</div>
+    <div class="stage on">04 Decode</div>
+    <div class="stage on">05 Validate</div>
+    <div class="stage on">06 Retain</div>
+    <div class="stage on">07 Analysis</div>
+    <div class="stage on">08 Inspect</div>
+  </div>
+</section>
+
+<section class="workspace">
+  <article class="panel" data-component="provenance">
+    <div class="bar-row"><h2>Provenance</h2><small>selected event contributes to declared fixture mean</small></div>
+    <p>Result 2.03 N · audit NOT_PERFORMED · uncertainty Unknown · calibration Unknown</p>
+    <p class="muted">Synthetic fixture declaration. NCP was not executed for this demonstration.</p>
+  </article>
+  <article class="panel" data-component="diagnostic-timeline">
+    <div class="bar-row"><h2>Diagnostics</h2><small>malformed · interrupted · recovered</small></div>
+    <div class="diag"><span class="chip">none on this event</span><span class="chip bad">fault path available</span></div>
+  </article>
+</section>
+
+<section class="panel agent" data-component="agent-use">
+  <div class="bar-row"><h2>Agent use</h2><small>confidence cannot authorize action</small></div>
+  <ol>
+    <li>Evidence selected — AVAILABLE</li>
+    <li>Operation proposed — NOT_RECORDED</li>
+    <li>Deterministic checks — NOT_RECORDED</li>
+    <li>Permitted execution — NOT_AUTHORIZED</li>
+    <li>Result and provenance — RETAINED_ANALYSIS</li>
+  </ol>
+</section>
+</main>
+</body>
+</html>

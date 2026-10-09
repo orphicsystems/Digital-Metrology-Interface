@@ -2,8 +2,11 @@
 
 This is the presentation-independent core for the GaugeLink–NCP visualizer.
 The exported page is a neutral test shell, not the final branded interface.
-A later Figma design can replace tokens and layout without changing record access,
-replay, selection, or scientific meaning.
+The instrument-console visual language lives in Figma and in
+`docs/behind-the-wires-console.html`. Mapping that shell onto these tokens must
+not change record access, replay, selection, or scientific meaning.
+
+- Figma: [Behind the Wires Console](https://www.figma.com/design/vpN4lHkZGumNajkwex7H8V/Behind-the-Wires-Console?node-id=2-68)
 
 ## Run
 
