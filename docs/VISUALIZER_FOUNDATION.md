@@ -87,7 +87,7 @@ The instrument shell uses only these semantic tokens: `color-canvas`, `color-sur
 `size-focus`, and `motion-duration`. Status text remains present when color is
 removed. Figma variables in `vpN4lHkZGumNajkwex7H8V` are assigned to these
 names. Replay and selection code still contain no color literals. Display faces
-are SIL OFL fonts loaded from Google Fonts, with system fallbacks.
+are named SIL OFL families with system fallbacks; the export does not fetch fonts.
 
 ## Agent-context gap
 

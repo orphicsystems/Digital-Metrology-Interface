@@ -11,7 +11,7 @@ shell. Replay, selection, and evidence contracts stay presentation-independent.
 | Visual language frame | `2:68` `GaugeLink Console` |
 | Workspace mapping frame | `8:15` `GaugeLink Workspace` |
 | Design version | `instrument-console-v1` |
-| Licensed display fonts | Orbitron, IBM Plex Mono, and Space Grotesk via SIL OFL 1.1 on Google Fonts; not bundled |
+| Licensed display fonts | Orbitron, IBM Plex Mono, and Space Grotesk are SIL OFL 1.1; named in CSS, not bundled, not fetched |
 
 The owner authorized this file. `component_inventory()["figma"]` and
 `workspace["figma"]` must keep these identifiers. Do not invent a second file
@@ -89,9 +89,10 @@ names rather than adding color literals to replay or selection code.
 | `size-focus` | Focus outline width |
 | `motion-duration` | Illustrative playback interval |
 
-The instrument shell names Orbitron, IBM Plex Mono, and Space Grotesk and loads
-them from Google Fonts under SIL OFL 1.1. Font files are not bundled. Do not
-purchase fonts or upload private files to new services.
+The instrument shell names Orbitron, IBM Plex Mono, and Space Grotesk under SIL
+OFL 1.1 and falls back to the system stack. Font files are not bundled and are
+not fetched, so the exported page stays offline. Do not purchase fonts or
+upload private files to new services.
 
 ## Fixtures
 
@@ -159,7 +160,7 @@ this language.
 - [x] Design version is recorded in `component_inventory()["figma"]`
 - [x] Every token above has a Figma variable
 - [x] Every component above is present on `8:15`
-- [x] Fonts are license-verified SIL OFL faces loaded remotely, not bundled
+- [x] Fonts are license-verified SIL OFL faces, named only, not bundled or fetched
 - [ ] Implementation screenshots are compared at desktop and 360–400 px
 - [x] Numerical tests remain separate from visual regression
 - [x] Acquisition controls stay disabled in the inspection shell

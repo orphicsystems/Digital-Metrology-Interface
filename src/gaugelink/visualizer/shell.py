@@ -87,9 +87,9 @@ TOKEN_ROLES = {
     "color-danger": "Fault, refuse, or unavailable status text",
     "color-ok": "Accepted or available status text",
     "color-focus": "Visible keyboard focus",
-    "font-body": "UI copy; Space Grotesk via SIL OFL, then the system stack",
-    "font-title": "Headings; Orbitron via SIL OFL, then the system stack",
-    "font-data": "Numerals, identifiers, and bytes; IBM Plex Mono via SIL OFL",
+    "font-body": "UI copy; Space Grotesk if installed, then the system stack",
+    "font-title": "Headings; Orbitron if installed, then the system stack",
+    "font-data": "Numerals, identifiers, and bytes; IBM Plex Mono if installed",
     "space-1": "Tight padding",
     "space-2": "Panel padding",
     "space-3": "Section gap",
@@ -128,9 +128,10 @@ def component_inventory() -> dict[str, Any]:
                              f"{FIGMA_SHELL['authorizedFile']}?node-id="
                              f"{FIGMA_SHELL['workspaceNode'].replace(':', '-')}"),
             "fonts": {
-                "source": "Google Fonts",
+                "source": "named SIL OFL faces with system fallbacks",
                 "license": "SIL Open Font License 1.1",
                 "bundled": False,
+                "remote": False,
                 "faces": ["Orbitron", "IBM Plex Mono", "Space Grotesk"],
             },
             "note": "Visual language from GaugeLink Console; inventory mapping from GaugeLink Workspace",
@@ -221,9 +222,6 @@ _HTML = r"""<!doctype html>
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark"><title>__TITLE__</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Orbitron:wght@500;700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--color-canvas:#e6ece3;--color-surface:#f4f7f1;--color-inset:#1b1e1c;--color-text:#1a1d1b;--color-muted:#6b736c;--color-line:#2a2e2b;--color-accent:#1a1d1b;--color-warning:#8a6a12;--color-danger:#8d2a22;--color-ok:#24573a;--color-focus:#0b57d0;--font-body:"Space Grotesk",system-ui,sans-serif;--font-title:"Orbitron",system-ui,sans-serif;--font-data:"IBM Plex Mono",ui-monospace,monospace;--space-1:10px;--space-2:22px;--space-3:18px;--radius:28px;--size-focus:3px;--motion-duration:650ms;--stroke:1.5px;--radius-pill:999px;--radius-inset:22px;--radius-stage:16px}
 @media(prefers-color-scheme:dark){:root{--color-canvas:#121412;--color-surface:#1b1e1c;--color-inset:#0d0f0e;--color-text:#f2f5f0;--color-muted:#9aa39b;--color-line:#d8ece4;--color-accent:#f2f5f0;--color-warning:#e6c56a;--color-danger:#ffb4b4;--color-ok:#9ddeb8;--color-focus:#8ab4ff}}

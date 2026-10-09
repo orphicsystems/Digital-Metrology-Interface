@@ -155,8 +155,7 @@ def test_workspace_page_keeps_acquisition_held_and_exports_from_cli(tmp_path):
     assert b"Acquisition hold" in raw
     assert b"does not compute accuracy" in raw
     assert b"data-shell=\"figma-instrument\"" in raw
-    remote = {match.decode() for match in __import__("re").findall(br"https://[A-Za-z0-9.-]+", raw)}
-    assert remote <= {"https://fonts.googleapis.com", "https://fonts.gstatic.com"}
+    assert b"https://" not in raw
 
 
 def test_python_and_js_compare_and_export_contracts():
