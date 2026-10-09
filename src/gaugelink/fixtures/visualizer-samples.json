@@ -42,6 +42,47 @@
     },
     "diagnostics": [],
     "events": [],
+    "graph": {
+      "edges": [
+        {
+          "from": "correction-profile",
+          "relationKind": "provenance",
+          "to": "covariance"
+        }
+      ],
+      "linkedEventIds": [],
+      "ncpArtifactGraph": "NOT_BOUND",
+      "nodes": [
+        {
+          "calibrationRef": null,
+          "configurationId": "synthetic-profile-v1",
+          "id": "correction-profile",
+          "kind": "correction-profile",
+          "label": "Correction profile",
+          "relationKind": "provenance",
+          "status": "NOT_ESTABLISHED"
+        },
+        {
+          "bound": false,
+          "id": "covariance",
+          "jointCovariance": "NOT_BOUND",
+          "kind": "covariance",
+          "label": "Observation covariance",
+          "relationKind": "provenance",
+          "status": "UNKNOWN"
+        }
+      ],
+      "note": "Selecting a reading shows its raw source, correction profile, covariance, analysis and downstream claims. This is a provenance graph, not a spatial sensor graph and not statistical similarity.",
+      "recomputed": false,
+      "relationKinds": {
+        "physicalCoupling": "NOT_ESTABLISHED",
+        "provenance": "Retained computational edges from source to result and claim",
+        "statisticalSimilarity": "NOT_USED_FOR_THIS_CHANNEL"
+      },
+      "scenario": "empty",
+      "schema": "gaugelink.visualizer-graph.v1",
+      "source": "synthetic_declaration"
+    },
     "health": {
       "analysis": "UNAVAILABLE",
       "calibration": "UNKNOWN",
@@ -408,6 +449,164 @@
         "value": 2.06
       }
     ],
+    "graph": {
+      "edges": [
+        {
+          "from": "correction-profile",
+          "relationKind": "provenance",
+          "to": "covariance"
+        },
+        {
+          "from": "raw:demo-reading-001",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "raw:demo-reading-002",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "raw:demo-reading-003",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "raw:demo-recovery-005",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "covariance",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "raw:demo-reading-001",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "raw:demo-reading-002",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "raw:demo-reading-003",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "raw:demo-recovery-005",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "analysis:demo-result-mean",
+          "relationKind": "provenance",
+          "to": "audit"
+        }
+      ],
+      "linkedEventIds": [
+        "demo-reading-001",
+        "demo-reading-002",
+        "demo-reading-003",
+        "demo-recovery-005"
+      ],
+      "ncpArtifactGraph": "NOT_BOUND",
+      "nodes": [
+        {
+          "calibrationRef": null,
+          "configurationId": "synthetic-profile-v1",
+          "id": "correction-profile",
+          "kind": "correction-profile",
+          "label": "Correction profile",
+          "relationKind": "provenance",
+          "status": "NOT_ESTABLISHED"
+        },
+        {
+          "bound": false,
+          "id": "covariance",
+          "jointCovariance": "NOT_BOUND",
+          "kind": "covariance",
+          "label": "Observation covariance",
+          "relationKind": "provenance",
+          "status": "UNKNOWN"
+        },
+        {
+          "eventId": "demo-reading-001",
+          "id": "raw:demo-reading-001",
+          "kind": "raw-source",
+          "label": "demo-reading-001",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "2.000"
+        },
+        {
+          "eventId": "demo-reading-002",
+          "id": "raw:demo-reading-002",
+          "kind": "raw-source",
+          "label": "demo-reading-002",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "2.020"
+        },
+        {
+          "eventId": "demo-reading-003",
+          "id": "raw:demo-reading-003",
+          "kind": "raw-source",
+          "label": "demo-reading-003",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "2.040"
+        },
+        {
+          "eventId": "demo-interruption-004",
+          "id": "raw:demo-interruption-004",
+          "kind": "raw-source",
+          "label": "demo-interruption-004",
+          "relationKind": "provenance",
+          "status": "interrupted",
+          "token": null
+        },
+        {
+          "eventId": "demo-recovery-005",
+          "id": "raw:demo-recovery-005",
+          "kind": "raw-source",
+          "label": "demo-recovery-005",
+          "relationKind": "provenance",
+          "status": "recovered",
+          "token": "2.060"
+        },
+        {
+          "analysisId": "demo-result-mean",
+          "audit": "NOT_PERFORMED",
+          "id": "analysis:demo-result-mean",
+          "kind": "analysis",
+          "label": "Declared synthetic mean",
+          "relationKind": "provenance",
+          "status": "AVAILABLE",
+          "uncertainty": null
+        },
+        {
+          "id": "audit",
+          "kind": "audit",
+          "label": "Arithmetic audit",
+          "relationKind": "provenance",
+          "status": "NOT_PERFORMED"
+        }
+      ],
+      "note": "Selecting a reading shows its raw source, correction profile, covariance, analysis and downstream claims. This is a provenance graph, not a spatial sensor graph and not statistical similarity.",
+      "recomputed": false,
+      "relationKinds": {
+        "physicalCoupling": "NOT_ESTABLISHED",
+        "provenance": "Retained computational edges from source to result and claim",
+        "statisticalSimilarity": "NOT_USED_FOR_THIS_CHANNEL"
+      },
+      "scenario": "interrupted",
+      "schema": "gaugelink.visualizer-graph.v1",
+      "source": "synthetic_declaration"
+    },
     "health": {
       "analysis": "AVAILABLE",
       "calibration": "UNKNOWN",
@@ -637,6 +836,75 @@
         "value": null
       }
     ],
+    "graph": {
+      "edges": [
+        {
+          "from": "correction-profile",
+          "relationKind": "provenance",
+          "to": "covariance"
+        },
+        {
+          "from": "raw:demo-reading-001",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "raw:demo-reading-002",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        }
+      ],
+      "linkedEventIds": [],
+      "ncpArtifactGraph": "NOT_BOUND",
+      "nodes": [
+        {
+          "calibrationRef": null,
+          "configurationId": "synthetic-profile-v1",
+          "id": "correction-profile",
+          "kind": "correction-profile",
+          "label": "Correction profile",
+          "relationKind": "provenance",
+          "status": "NOT_ESTABLISHED"
+        },
+        {
+          "bound": false,
+          "id": "covariance",
+          "jointCovariance": "NOT_BOUND",
+          "kind": "covariance",
+          "label": "Observation covariance",
+          "relationKind": "provenance",
+          "status": "UNKNOWN"
+        },
+        {
+          "eventId": "demo-reading-001",
+          "id": "raw:demo-reading-001",
+          "kind": "raw-source",
+          "label": "demo-reading-001",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "2.000"
+        },
+        {
+          "eventId": "demo-reading-002",
+          "id": "raw:demo-reading-002",
+          "kind": "raw-source",
+          "label": "demo-reading-002",
+          "relationKind": "provenance",
+          "status": "rejected",
+          "token": null
+        }
+      ],
+      "note": "Selecting a reading shows its raw source, correction profile, covariance, analysis and downstream claims. This is a provenance graph, not a spatial sensor graph and not statistical similarity.",
+      "recomputed": false,
+      "relationKinds": {
+        "physicalCoupling": "NOT_ESTABLISHED",
+        "provenance": "Retained computational edges from source to result and claim",
+        "statisticalSimilarity": "NOT_USED_FOR_THIS_CHANNEL"
+      },
+      "scenario": "malformed",
+      "schema": "gaugelink.visualizer-graph.v1",
+      "source": "synthetic_declaration"
+    },
     "health": {
       "analysis": "UNAVAILABLE",
       "calibration": "UNKNOWN",
@@ -955,6 +1223,155 @@
         "value": 2.06
       }
     ],
+    "graph": {
+      "edges": [
+        {
+          "from": "correction-profile",
+          "relationKind": "provenance",
+          "to": "covariance"
+        },
+        {
+          "from": "raw:demo-reading-001",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "raw:demo-reading-002",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "raw:demo-reading-003",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "raw:demo-reading-004",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "covariance",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "raw:demo-reading-001",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "raw:demo-reading-002",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "raw:demo-reading-003",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "raw:demo-reading-004",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "analysis:demo-result-mean",
+          "relationKind": "provenance",
+          "to": "audit"
+        }
+      ],
+      "linkedEventIds": [
+        "demo-reading-001",
+        "demo-reading-002",
+        "demo-reading-003",
+        "demo-reading-004"
+      ],
+      "ncpArtifactGraph": "NOT_BOUND",
+      "nodes": [
+        {
+          "calibrationRef": null,
+          "configurationId": "synthetic-profile-v1",
+          "id": "correction-profile",
+          "kind": "correction-profile",
+          "label": "Correction profile",
+          "relationKind": "provenance",
+          "status": "NOT_ESTABLISHED"
+        },
+        {
+          "bound": false,
+          "id": "covariance",
+          "jointCovariance": "NOT_BOUND",
+          "kind": "covariance",
+          "label": "Observation covariance",
+          "relationKind": "provenance",
+          "status": "UNKNOWN"
+        },
+        {
+          "eventId": "demo-reading-001",
+          "id": "raw:demo-reading-001",
+          "kind": "raw-source",
+          "label": "demo-reading-001",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "2.000"
+        },
+        {
+          "eventId": "demo-reading-002",
+          "id": "raw:demo-reading-002",
+          "kind": "raw-source",
+          "label": "demo-reading-002",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "2.020"
+        },
+        {
+          "eventId": "demo-reading-003",
+          "id": "raw:demo-reading-003",
+          "kind": "raw-source",
+          "label": "demo-reading-003",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "2.040"
+        },
+        {
+          "eventId": "demo-reading-004",
+          "id": "raw:demo-reading-004",
+          "kind": "raw-source",
+          "label": "demo-reading-004",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "2.060"
+        },
+        {
+          "analysisId": "demo-result-mean",
+          "audit": "NOT_PERFORMED",
+          "id": "analysis:demo-result-mean",
+          "kind": "analysis",
+          "label": "Declared synthetic mean",
+          "relationKind": "provenance",
+          "status": "AVAILABLE",
+          "uncertainty": null
+        },
+        {
+          "id": "audit",
+          "kind": "audit",
+          "label": "Arithmetic audit",
+          "relationKind": "provenance",
+          "status": "NOT_PERFORMED"
+        }
+      ],
+      "note": "Selecting a reading shows its raw source, correction profile, covariance, analysis and downstream claims. This is a provenance graph, not a spatial sensor graph and not statistical similarity.",
+      "recomputed": false,
+      "relationKinds": {
+        "physicalCoupling": "NOT_ESTABLISHED",
+        "provenance": "Retained computational edges from source to result and claim",
+        "statisticalSimilarity": "NOT_USED_FOR_THIS_CHANNEL"
+      },
+      "scenario": "normal",
+      "schema": "gaugelink.visualizer-graph.v1",
+      "source": "synthetic_declaration"
+    },
     "health": {
       "analysis": "AVAILABLE",
       "calibration": "UNKNOWN",
@@ -1267,6 +1684,143 @@
         "value": 9.0
       }
     ],
+    "graph": {
+      "edges": [
+        {
+          "from": "correction-profile",
+          "relationKind": "provenance",
+          "to": "covariance"
+        },
+        {
+          "from": "raw:demo-reading-001",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "raw:demo-reading-002",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "raw:demo-reading-003",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "raw:demo-reading-004",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "covariance",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "raw:demo-reading-001",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "raw:demo-reading-002",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "analysis:demo-result-mean",
+          "relationKind": "provenance",
+          "to": "audit"
+        }
+      ],
+      "linkedEventIds": [
+        "demo-reading-001",
+        "demo-reading-002"
+      ],
+      "ncpArtifactGraph": "NOT_BOUND",
+      "nodes": [
+        {
+          "calibrationRef": null,
+          "configurationId": "synthetic-profile-v1",
+          "id": "correction-profile",
+          "kind": "correction-profile",
+          "label": "Correction profile",
+          "relationKind": "provenance",
+          "status": "DECLARED"
+        },
+        {
+          "bound": false,
+          "id": "covariance",
+          "jointCovariance": "NOT_BOUND",
+          "kind": "covariance",
+          "label": "Observation covariance",
+          "relationKind": "provenance",
+          "status": "UNKNOWN"
+        },
+        {
+          "eventId": "demo-reading-001",
+          "id": "raw:demo-reading-001",
+          "kind": "raw-source",
+          "label": "demo-reading-001",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "1.000"
+        },
+        {
+          "eventId": "demo-reading-002",
+          "id": "raw:demo-reading-002",
+          "kind": "raw-source",
+          "label": "demo-reading-002",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "2.000"
+        },
+        {
+          "eventId": "demo-reading-003",
+          "id": "raw:demo-reading-003",
+          "kind": "raw-source",
+          "label": "demo-reading-003",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "8.000"
+        },
+        {
+          "eventId": "demo-reading-004",
+          "id": "raw:demo-reading-004",
+          "kind": "raw-source",
+          "label": "demo-reading-004",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "9.000"
+        },
+        {
+          "analysisId": "demo-result-mean",
+          "audit": "NOT_PERFORMED",
+          "id": "analysis:demo-result-mean",
+          "kind": "analysis",
+          "label": "Declared in-range synthetic mean",
+          "relationKind": "provenance",
+          "status": "AVAILABLE",
+          "uncertainty": null
+        },
+        {
+          "id": "audit",
+          "kind": "audit",
+          "label": "Arithmetic audit",
+          "relationKind": "provenance",
+          "status": "NOT_PERFORMED"
+        }
+      ],
+      "note": "Selecting a reading shows its raw source, correction profile, covariance, analysis and downstream claims. This is a provenance graph, not a spatial sensor graph and not statistical similarity.",
+      "recomputed": false,
+      "relationKinds": {
+        "physicalCoupling": "NOT_ESTABLISHED",
+        "provenance": "Retained computational edges from source to result and claim",
+        "statisticalSimilarity": "NOT_USED_FOR_THIS_CHANNEL"
+      },
+      "scenario": "out-of-range",
+      "schema": "gaugelink.visualizer-graph.v1",
+      "source": "synthetic_declaration"
+    },
     "health": {
       "analysis": "AVAILABLE",
       "calibration": "UNKNOWN",
@@ -1594,6 +2148,155 @@
         "value": 2.06
       }
     ],
+    "graph": {
+      "edges": [
+        {
+          "from": "correction-profile",
+          "relationKind": "provenance",
+          "to": "covariance"
+        },
+        {
+          "from": "raw:demo-reading-001",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "raw:demo-reading-002",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "raw:demo-recovery-003",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "raw:demo-reading-004",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "covariance",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "raw:demo-reading-001",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "raw:demo-reading-002",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "raw:demo-recovery-003",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "raw:demo-reading-004",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "analysis:demo-result-mean",
+          "relationKind": "provenance",
+          "to": "audit"
+        }
+      ],
+      "linkedEventIds": [
+        "demo-reading-001",
+        "demo-reading-002",
+        "demo-reading-004",
+        "demo-recovery-003"
+      ],
+      "ncpArtifactGraph": "NOT_BOUND",
+      "nodes": [
+        {
+          "calibrationRef": null,
+          "configurationId": "synthetic-profile-v1",
+          "id": "correction-profile",
+          "kind": "correction-profile",
+          "label": "Correction profile",
+          "relationKind": "provenance",
+          "status": "NOT_ESTABLISHED"
+        },
+        {
+          "bound": false,
+          "id": "covariance",
+          "jointCovariance": "NOT_BOUND",
+          "kind": "covariance",
+          "label": "Observation covariance",
+          "relationKind": "provenance",
+          "status": "UNKNOWN"
+        },
+        {
+          "eventId": "demo-reading-001",
+          "id": "raw:demo-reading-001",
+          "kind": "raw-source",
+          "label": "demo-reading-001",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "2.000"
+        },
+        {
+          "eventId": "demo-reading-002",
+          "id": "raw:demo-reading-002",
+          "kind": "raw-source",
+          "label": "demo-reading-002",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "2.020"
+        },
+        {
+          "eventId": "demo-recovery-003",
+          "id": "raw:demo-recovery-003",
+          "kind": "raw-source",
+          "label": "demo-recovery-003",
+          "relationKind": "provenance",
+          "status": "recovered",
+          "token": "2.040"
+        },
+        {
+          "eventId": "demo-reading-004",
+          "id": "raw:demo-reading-004",
+          "kind": "raw-source",
+          "label": "demo-reading-004",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "2.060"
+        },
+        {
+          "analysisId": "demo-result-mean",
+          "audit": "NOT_PERFORMED",
+          "id": "analysis:demo-result-mean",
+          "kind": "analysis",
+          "label": "Declared synthetic mean",
+          "relationKind": "provenance",
+          "status": "AVAILABLE",
+          "uncertainty": null
+        },
+        {
+          "id": "audit",
+          "kind": "audit",
+          "label": "Arithmetic audit",
+          "relationKind": "provenance",
+          "status": "NOT_PERFORMED"
+        }
+      ],
+      "note": "Selecting a reading shows its raw source, correction profile, covariance, analysis and downstream claims. This is a provenance graph, not a spatial sensor graph and not statistical similarity.",
+      "recomputed": false,
+      "relationKinds": {
+        "physicalCoupling": "NOT_ESTABLISHED",
+        "provenance": "Retained computational edges from source to result and claim",
+        "statisticalSimilarity": "NOT_USED_FOR_THIS_CHANNEL"
+      },
+      "scenario": "recovered",
+      "schema": "gaugelink.visualizer-graph.v1",
+      "source": "synthetic_declaration"
+    },
     "health": {
       "analysis": "AVAILABLE",
       "calibration": "UNKNOWN",
@@ -1912,6 +2615,155 @@
         "value": 2.06
       }
     ],
+    "graph": {
+      "edges": [
+        {
+          "from": "correction-profile",
+          "relationKind": "provenance",
+          "to": "covariance"
+        },
+        {
+          "from": "raw:demo-reading-001",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "raw:demo-reading-002",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "raw:demo-reading-003",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "raw:demo-reading-004",
+          "relationKind": "provenance",
+          "to": "correction-profile"
+        },
+        {
+          "from": "covariance",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "raw:demo-reading-001",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "raw:demo-reading-002",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "raw:demo-reading-003",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "raw:demo-reading-004",
+          "relationKind": "provenance",
+          "to": "analysis:demo-result-mean"
+        },
+        {
+          "from": "analysis:demo-result-mean",
+          "relationKind": "provenance",
+          "to": "audit"
+        }
+      ],
+      "linkedEventIds": [
+        "demo-reading-001",
+        "demo-reading-002",
+        "demo-reading-003",
+        "demo-reading-004"
+      ],
+      "ncpArtifactGraph": "NOT_BOUND",
+      "nodes": [
+        {
+          "calibrationRef": "synthetic-stale-profile",
+          "configurationId": "synthetic-profile-v1",
+          "id": "correction-profile",
+          "kind": "correction-profile",
+          "label": "Correction profile",
+          "relationKind": "provenance",
+          "status": "REFUSED"
+        },
+        {
+          "bound": false,
+          "id": "covariance",
+          "jointCovariance": "NOT_BOUND",
+          "kind": "covariance",
+          "label": "Observation covariance",
+          "relationKind": "provenance",
+          "status": "UNKNOWN"
+        },
+        {
+          "eventId": "demo-reading-001",
+          "id": "raw:demo-reading-001",
+          "kind": "raw-source",
+          "label": "demo-reading-001",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "2.000"
+        },
+        {
+          "eventId": "demo-reading-002",
+          "id": "raw:demo-reading-002",
+          "kind": "raw-source",
+          "label": "demo-reading-002",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "2.020"
+        },
+        {
+          "eventId": "demo-reading-003",
+          "id": "raw:demo-reading-003",
+          "kind": "raw-source",
+          "label": "demo-reading-003",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "2.040"
+        },
+        {
+          "eventId": "demo-reading-004",
+          "id": "raw:demo-reading-004",
+          "kind": "raw-source",
+          "label": "demo-reading-004",
+          "relationKind": "provenance",
+          "status": "accepted",
+          "token": "2.060"
+        },
+        {
+          "analysisId": "demo-result-mean",
+          "audit": "NOT_PERFORMED",
+          "id": "analysis:demo-result-mean",
+          "kind": "analysis",
+          "label": "Declared synthetic mean",
+          "relationKind": "provenance",
+          "status": "AVAILABLE",
+          "uncertainty": null
+        },
+        {
+          "id": "audit",
+          "kind": "audit",
+          "label": "Arithmetic audit",
+          "relationKind": "provenance",
+          "status": "NOT_PERFORMED"
+        }
+      ],
+      "note": "Selecting a reading shows its raw source, correction profile, covariance, analysis and downstream claims. This is a provenance graph, not a spatial sensor graph and not statistical similarity.",
+      "recomputed": false,
+      "relationKinds": {
+        "physicalCoupling": "NOT_ESTABLISHED",
+        "provenance": "Retained computational edges from source to result and claim",
+        "statisticalSimilarity": "NOT_USED_FOR_THIS_CHANNEL"
+      },
+      "scenario": "stale",
+      "schema": "gaugelink.visualizer-graph.v1",
+      "source": "synthetic_declaration"
+    },
     "health": {
       "analysis": "AVAILABLE",
       "calibration": "REFERENCED",

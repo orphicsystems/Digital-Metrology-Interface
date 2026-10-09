@@ -31,9 +31,11 @@ do not acquire, reconnect, transmit, or authorize anything.
 | Module | Responsibility |
 | --- | --- |
 | `gaugelink.visualizer.model` | Retained/synthetic projection, schema validation, provenance and diagnostics |
+| `gaugelink.visualizer.graph` | Retained dependency-graph projection, selection neighborhood, and calibration review impact |
+| `gaugelink.visualizer.spectral` | Known-graph Laplacian fixtures and a bounded statistical-similarity experiment |
 | `gaugelink.visualizer.workspace` | Catalog, journeys, compare, export, and source switching |
 | `gaugelink.visualizer.replay` | Illustrative playback index, zoom window, and synchronized selection |
-| `gaugelink/visualizer/replay.js` | The same playback, compare, and export contract for the browser |
+| `gaugelink/visualizer/replay.js` | The same playback, compare, export, and graph-selection contract for the browser |
 | `gaugelink.visualizer.shell` | Neutral HTML test shell and replaceable tokens |
 
 The shell reads a validated workspace. It does not calculate means, uncertainty,
@@ -55,6 +57,12 @@ fixtures are not substituted for it.
 - `measurement-trace` and `event-timeline` write the shared selection.
 - `correction-profile` and `provenance` follow that selection, including
   out-of-range refusal.
+- `dependency-graph` projects the retained computational neighborhood. Selecting
+  a measurement shows its raw source, correction profile, covariance, analysis,
+  and downstream claims. Highlighting a correction-profile change names exactly
+  the retained results that need review. The walk does not recompute values or
+  covariance. Provenance, physical coupling, and statistical similarity stay
+  separate; a single force channel does not grow a spatial sensor graph.
 - `compare-panel` shows declared fields only. It does not compute accuracy.
 - `evidence-export` downloads identifiers for the selected event or current
   source. It is not a second evidence ledger.
@@ -62,7 +70,12 @@ fixtures are not substituted for it.
 
 Explicit fixture states are `normal`, `empty`, `malformed`, `interrupted`,
 `recovered`, `stale`, and `out-of-range`. Sample payloads are in
-`src/gaugelink/fixtures/visualizer-samples.json`.
+`src/gaugelink/fixtures/visualizer-samples.json`. Known-graph connectivity
+fixtures live in `src/gaugelink/fixtures/known-graphs.json`. A vanishing second
+Laplacian eigenvalue means the abstract graph is disconnected — isolated nodes
+or two or more nonempty groups. That diagnostic is not applied to the force
+channel, does not identify calibration or a physical fault, and is checked only
+against those fixtures plus a withheld synthetic multi-channel experiment.
 
 ## Design tokens
 

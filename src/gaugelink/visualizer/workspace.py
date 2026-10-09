@@ -248,6 +248,7 @@ def initial_session(workspace: dict[str, Any]) -> dict[str, Any]:
         "compareSourceId": None,
         "journey": "inspect",
         "exportScope": "selected-event",
+        "graphFocus": "selection",
         "playbackBySource": playback,
         "loadError": None,
     }
@@ -300,6 +301,7 @@ def project_workspace(workspace: dict[str, Any], session: dict[str, Any]) -> dic
         "liveLabel": LIVE_UNSUPPORTED,
         "primary": primary_measurement(model, event),
         "calibrationApplicability": indicated_applicability(model, event),
+        "graphFocus": session.get("graphFocus") or "selection",
         "compare": compare,
         "export": evidence_export(model, view, scope=session.get("exportScope") or "selected-event"),
         **view,

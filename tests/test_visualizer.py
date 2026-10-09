@@ -113,7 +113,7 @@ def test_neutral_shell_uses_replaceable_tokens_and_components():
     assert inventory["figma"]["authorizedFile"] is None
     assert {item["id"] for item in inventory["components"]} >= {
         "source-selector", "primary-measurement", "measurement-trace", "event-timeline",
-        "processing-map", "evidence-inspector", "correction-profile", "provenance",
+        "processing-map", "dependency-graph", "evidence-inspector", "correction-profile", "provenance",
         "diagnostic-timeline", "compare-panel", "evidence-export", "acquisition-hold",
         "agent-use"}
     assert b"data-component=\"source-selector\"" in raw
@@ -162,6 +162,8 @@ def test_script_embedding_cannot_be_terminated_by_untrusted_text():
     model["events"][0]["rawText"] = "</script><script>alert(1)</script>"
     model["events"][0]["id"] = '"><img src=x onerror=alert(2)>'
     model["analysis"]["sourceEventIds"][0] = model["events"][0]["id"]
+    model["graph"] = visualizer.build_provenance_graph(
+        model["events"], model["analysis"], model["profile"], mode="synthetic", scenario="normal")
     raw = visualizer.render(model)
     assert raw.count(b"</script>") == 4  # workspace, view-model, replay core, and shell
     assert b"</script><script>alert" not in raw
@@ -191,6 +193,8 @@ def test_long_projection_uses_bounded_rendering_without_dropping_model_events():
         row.update(id=f"long-{index:04}", index=index, value=float(index % 17))
         model["events"].append(row)
     model["analysis"]["sourceEventIds"] = [row["id"] for row in model["events"]]
+    model["graph"] = visualizer.build_provenance_graph(
+        model["events"], model["analysis"], model["profile"], mode="synthetic", scenario="normal")
     model["summary"]["events"] = len(model["events"])
     model["rendering"]["retainedEventCount"] = len(model["events"])
     projected = embedded(visualizer.render(model))

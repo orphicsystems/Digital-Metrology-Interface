@@ -36,6 +36,92 @@ function zoomPlayback(playback, direction) {
   else throw new Error("Zoom direction must be in or out");
   return Object.assign(copy(playback), { windowSize: size });
 }
+function eventNodeId(eventId) { return eventId == null ? null : `raw:${eventId}`; }
+function analysisNodeId(analysis) {
+  return analysis && typeof analysis.id === "string" && analysis.id ? `analysis:${analysis.id}` : null;
+}
+function graphChildren(graph) {
+  const out = {};
+  (graph.nodes || []).forEach(row => { out[row.id] = []; });
+  (graph.edges || []).forEach(edge => { out[edge.from].push(edge.to); });
+  return out;
+}
+function walkFrom(start, adjacency) {
+  const seen = [];
+  const pending = (adjacency[start] || []).slice();
+  while (pending.length) {
+    const current = pending.shift();
+    if (seen.includes(current)) continue;
+    seen.push(current);
+    pending.push(...(adjacency[current] || []));
+  }
+  return seen;
+}
+function reviewImpact(graph, sourceId) {
+  const changed = sourceId || "correction-profile";
+  const empty = {
+    changedSourceId: changed, found: false, needsReview: [], recomputed: false,
+    relationKind: "provenance", physicalCoupling: "NOT_ESTABLISHED",
+    statisticalSimilarity: "NOT_USED_FOR_THIS_CHANNEL",
+    note: "No provenance graph is bound."
+  };
+  if (!graph || !graph.nodes) return empty;
+  const known = new Set(graph.nodes.map(row => row.id));
+  if (!known.has(changed)) return empty;
+  const descendants = walkFrom(changed, graphChildren(graph));
+  const byId = {};
+  graph.nodes.forEach(row => { byId[row.id] = row; });
+  const kinds = new Set(["covariance", "analysis", "audit", "claim"]);
+  return {
+    changedSourceId: changed, found: true,
+    needsReview: descendants.filter(id => kinds.has(byId[id].kind)).map(id => ({
+      id, kind: byId[id].kind, label: byId[id].label == null ? null : byId[id].label,
+      status: byId[id].status == null ? null : byId[id].status
+    })),
+    recomputed: false, relationKind: "provenance",
+    physicalCoupling: "NOT_ESTABLISHED",
+    statisticalSimilarity: "NOT_USED_FOR_THIS_CHANNEL",
+    note: "If this correction profile is withdrawn or replaced, these downstream retained results need review. Incremental recomputation remains NCP's job."
+  };
+}
+function emptyReveal(eventId) {
+  return {
+    selectedEventId: eventId, selectedNodeId: eventNodeId(eventId), found: false,
+    analysisLink: null,
+    roles: { rawSource: null, correctionProfile: null, covariance: null, analysis: null, audit: null, claims: [] },
+    relatedNodeIds: [], relationKind: "provenance", physicalCoupling: "NOT_ESTABLISHED",
+    statisticalSimilarity: "NOT_USED_FOR_THIS_CHANNEL"
+  };
+}
+function selectionReveal(graph, eventId, analysis) {
+  if (!graph || !graph.nodes) return emptyReveal(eventId);
+  const byId = {};
+  graph.nodes.forEach(row => { byId[row.id] = row; });
+  const rawId = eventNodeId(eventId);
+  const raw = rawId == null ? null : (byId[rawId] || null);
+  const linked = analysis ? new Set(analysis.sourceEventIds) : new Set();
+  const linkedToAnalysis = !!(eventId && analysis && linked.has(eventId));
+  const analysisId = analysisNodeId(analysis);
+  const claims = graph.nodes.filter(row => row.kind === "claim");
+  const isMeasurement = raw != null && raw.status !== "interrupted";
+  const roles = {
+    rawSource: raw,
+    correctionProfile: isMeasurement ? (byId["correction-profile"] || null) : null,
+    covariance: isMeasurement ? (byId.covariance || null) : null,
+    analysis: linkedToAnalysis && analysisId ? (byId[analysisId] || null) : null,
+    audit: linkedToAnalysis ? (byId.audit || null) : null,
+    claims: linkedToAnalysis ? claims : []
+  };
+  const related = [];
+  [roles.rawSource, roles.correctionProfile, roles.covariance, roles.analysis, roles.audit, ...roles.claims]
+    .forEach(item => { if (item) related.push(item.id); });
+  return {
+    selectedEventId: eventId, selectedNodeId: rawId, found: raw != null,
+    analysisLink: analysis == null ? null : linkedToAnalysis, roles, relatedNodeIds: related,
+    relationKind: "provenance", physicalCoupling: "NOT_ESTABLISHED",
+    statisticalSimilarity: "NOT_USED_FOR_THIS_CHANNEL"
+  };
+}
 function projectSelection(model, playback) {
   const events = model.events;
   const bounds = visibleBounds(playback);
@@ -44,6 +130,7 @@ function projectSelection(model, playback) {
   const linked = analysis ? new Set(analysis.sourceEventIds) : new Set();
   const diagnostics = new Set((model.diagnostics || []).map(row => row.relatedEventId));
   const selectedId = event ? event.id : null;
+  const graph = model.graph;
   return {
     selectedEventId: selectedId,
     selectedIndex: event ? playback.index : null,
@@ -53,6 +140,8 @@ function projectSelection(model, playback) {
     evidenceEventId: selectedId,
     analysisLink: analysis ? linked.has(selectedId) : null,
     diagnosticEventId: diagnostics.has(selectedId) ? selectedId : null,
+    graphReveal: selectionReveal(graph, selectedId, analysis),
+    reviewImpact: graph ? reviewImpact(graph) : reviewImpact(null),
     agentExecution: "NOT_RECORDED",
     sourceMutated: false
   };
@@ -158,4 +247,4 @@ function evidenceExport(model, view, scope) {
   }
   return payload;
 }
-globalThis.GaugeLinkReplay = { initialPlayback, visibleBounds, selectPlayback, advancePlayback, togglePlay, zoomPlayback, projectSelection, sourceKind, compareSources, indicatedApplicability, evidenceExport };
+globalThis.GaugeLinkReplay = { initialPlayback, visibleBounds, selectPlayback, advancePlayback, togglePlay, zoomPlayback, projectSelection, sourceKind, compareSources, indicatedApplicability, evidenceExport, selectionReveal, reviewImpact, eventNodeId };

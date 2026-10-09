@@ -73,6 +73,8 @@ def project_selection(model: dict[str, Any], playback: dict[str, Any]) -> dict[s
     linked_ids = set(analysis["sourceEventIds"]) if analysis else set()
     diagnostic_ids = {row["relatedEventId"] for row in model.get("diagnostics", [])}
     selected_id = None if event is None else event["id"]
+    from .graph import review_impact, selection_reveal
+    graph = model.get("graph")
     return {
         "selectedEventId": selected_id,
         "selectedIndex": None if event is None else playback["index"],
@@ -82,6 +84,8 @@ def project_selection(model: dict[str, Any], playback: dict[str, Any]) -> dict[s
         "evidenceEventId": selected_id,
         "analysisLink": (None if analysis is None else selected_id in linked_ids),
         "diagnosticEventId": selected_id if selected_id in diagnostic_ids else None,
+        "graphReveal": selection_reveal(graph, selected_id, analysis),
+        "reviewImpact": review_impact(graph) if graph else review_impact({}),
         "agentExecution": "NOT_RECORDED",
         "sourceMutated": False,
     }

@@ -282,6 +282,7 @@ def _model(*, mode: str, scenario: str | None, run_id: str, manifest_id: str | N
                     "animationTiming": "illustrative playback only"},
         "stages": [{"id": key, "label": label, "detail": detail} for key, label, detail in STAGES],
         "events": events, "diagnostics": _diagnostics(events), "analysis": analysis, "profile": profile,
+        "graph": _provenance_graph(events, analysis, profile, mode=mode, scenario=scenario),
         "agentUse": _agent_use(events, analysis),
         "health": {"transport": transport,
                    "dataQuality": _data_quality(events, status, profile),
@@ -330,12 +331,30 @@ def validate_model(model: dict[str, Any]) -> dict[str, Any]:
     if analysis is not None:
         if type(analysis.get("sourceEventIds")) is not list or not set(analysis["sourceEventIds"]) <= known:
             raise ValueError("Analysis cites an event absent from the projection")
+    graph = model.get("graph")
+    if graph is None:
+        raise ValueError("Visualizer projection requires a provenance graph")
+    from .graph import validate_graph
+    validate_graph(graph)
+    raw_ids = {f"raw:{row['id']}" for row in events}
+    graph_raw = {row["id"] for row in graph.get("nodes") or [] if row.get("kind") == "raw-source"}
+    if graph_raw != raw_ids:
+        raise ValueError("Provenance graph does not match projected events")
+    linked = set(analysis["sourceEventIds"]) if analysis else set()
+    if set(graph.get("linkedEventIds") or []) != linked:
+        raise ValueError("Provenance graph analysis links do not match the result")
     agent = model.get("agentUse")
     if type(agent) is not dict or agent.get("confidenceAuthorizesAction") is not False:
         raise ValueError("Agent confidence cannot authorize an action")
     if model.get("rendering", {}).get("sourceDataAltered") is not False:
         raise ValueError("A visualizer projection cannot alter source data")
     return model
+
+
+def _provenance_graph(events: list[dict[str, Any]], analysis: dict[str, Any] | None,
+                      profile: dict[str, Any], *, mode: str, scenario: str | None) -> dict[str, Any]:
+    from .graph import build_provenance_graph
+    return build_provenance_graph(events, analysis, profile, mode=mode, scenario=scenario)
 
 
 def _finite(value: Any) -> float | None:

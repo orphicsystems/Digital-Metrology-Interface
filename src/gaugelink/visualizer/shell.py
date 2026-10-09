@@ -38,6 +38,10 @@ COMPONENTS = (
     {"id": "processing-map", "reads": ["stages", "selection.pipelineStageIds"], "writes": [],
      "anatomy": ["logical stage", "selected path"],
      "states": ["ready", "no-selection"]},
+    {"id": "dependency-graph", "reads": ["graph", "selection.graphReveal", "selection.reviewImpact"],
+     "writes": ["graphFocus"],
+     "anatomy": ["raw source", "correction profile", "covariance", "analysis", "claims", "review impact"],
+     "states": ["selected-neighborhood", "calibration-review", "analysis-unlinked", "empty"]},
     {"id": "evidence-inspector", "reads": ["selection.evidenceEventId", "events"], "writes": ["selection"],
      "anatomy": ["original token", "raw bytes", "timestamp origin"],
      "states": ["ready", "empty", "unlinked"]},
@@ -104,6 +108,10 @@ GLOSSARY = {
     "validated range": "Indicated-force domain declared on a correction profile",
     "physical qualification": "Independent of transport health and must stay NOT_ESTABLISHED here",
     "export": "A projection identifier package, not a new evidence ledger",
+    "dependency graph": "Retained computational edges from raw source to result and claim",
+    "physical coupling": "Not established by this provenance graph",
+    "statistical similarity": "Not used for a single scalar force channel",
+    "review impact": "Downstream retained results that need review if the correction profile changes",
 }
 
 
@@ -293,8 +301,25 @@ table{width:100%;border-collapse:collapse;font-family:var(--font-data)}th,td{bor
 </section>
 <section data-component="processing-map" id="inspect-map">
 <h2>Processing map</h2>
-<small>Logical data flow. This is not an electrical simulation.</small>
+<small>Declared logical stages. The retained dependency graph below is the inspectable neighborhood.</small>
 <ol id="stages"></ol>
+</section>
+<section data-component="dependency-graph" id="inspect-graph">
+<h2>Dependency graph</h2>
+<small>Retained computational relationships. Not physical coupling and not statistical similarity.</small>
+<dl id="graphKinds"></dl>
+<p id="graphNote"></p>
+<dl id="graphRoles"></dl>
+<div class="controls">
+<button type="button" id="graphSelection">Show selected neighborhood</button>
+<button type="button" id="graphReview">Highlight review if correction changes</button>
+</div>
+<ol id="graphNodes"></ol>
+<p>Declared edges</p>
+<ul id="graphEdges"></ul>
+<p>If the correction profile is withdrawn or replaced, these retained results need review:</p>
+<ul id="reviewImpact"></ul>
+<small id="reviewNote"></small>
 </section>
 <section data-component="evidence-inspector" id="inspect-evidence">
 <h2>Evidence</h2>
@@ -351,7 +376,7 @@ let workspace;
 try{workspace=JSON.parse(document.getElementById("workspace").textContent)}
 catch(err){document.getElementById("boot").textContent="Projection could not be read. Evidence was not replaced.";return}
 const $=id=>document.getElementById(id);
-const session={sourceId:workspace.selectedSourceId,compareSourceId:null,journey:"inspect",exportScope:"selected-event",playbackBySource:{},loadError:null};
+const session={sourceId:workspace.selectedSourceId,compareSourceId:null,journey:"inspect",exportScope:"selected-event",graphFocus:"selection",playbackBySource:{},loadError:null};
 let lastFocus=null;
 function model(){return workspace.models[session.sourceId]}
 function playback(){const m=model();if(!m)return null;if(!session.playbackBySource[session.sourceId])session.playbackBySource[session.sourceId]=R.initialPlayback(m.events.length,m.rendering.visibleWindow);return session.playbackBySource[session.sourceId]}
@@ -383,10 +408,10 @@ function paint(){
  $("compare-panel").hidden=session.journey!=="compare";
  $("export-panel").hidden=session.journey!=="export";
  const showInspect=session.journey==="inspect"||session.journey==="diagnose";
- ["inspect-primary","inspect-trace","inspect-timeline","inspect-map","inspect-evidence","inspect-profile","inspect-provenance"].forEach(id=>$(id).hidden=!showInspect);
+ ["inspect-primary","inspect-trace","inspect-timeline","inspect-map","inspect-graph","inspect-evidence","inspect-profile","inspect-provenance"].forEach(id=>$(id).hidden=!showInspect);
  $("diagnose-panel").hidden=!showInspect;
  if(session.compareSourceId===session.sourceId)session.compareSourceId=null;
- primary(m,event);text("traceBasis",m.summary.recordedTimestampBasis);trace(m,view);timeline(m,view);pipeline(m,view);evidence(event);profile(m,event);provenance(m,view,event);diagnostics(m,view);compare(m);exportPanel(m,view);agent(m);
+ primary(m,event);text("traceBasis",m.summary.recordedTimestampBasis);trace(m,view);timeline(m,view);pipeline(m,view);graphPanel(m,view);evidence(event);profile(m,event);provenance(m,view,event);diagnostics(m,view);compare(m);exportPanel(m,view);agent(m);
  const focus={inspect:"inspect-primary",compare:"compare-panel",diagnose:"diagnose-panel",export:"export-panel"}[session.journey];
  const focusKey=session.journey+":"+session.sourceId;
  if(focus&&!$(focus).hidden&&focusKey!==lastFocus){lastFocus=focusKey;$(focus).scrollIntoView({block:"start",behavior:"auto"});}
@@ -422,6 +447,29 @@ function timeline(m,view){
  $("timeline").querySelectorAll("button").forEach(button=>button.onclick=()=>choose(+button.dataset.index));
 }
 function pipeline(m,view){const ids=new Set(view.pipelineStageIds);$("stages").innerHTML=m.stages.map(s=>`<li data-selected="${ids.has(s.id)}"><b>${esc(s.label)}</b><br><small>${esc(s.detail)}</small></li>`).join("")||"<li>No selected path.</li>"}
+function graphPanel(m,view){
+ const g=m.graph;
+ $("graphSelection").setAttribute("aria-current",session.graphFocus==="selection"?"true":"false");
+ $("graphReview").setAttribute("aria-current",session.graphFocus==="calibration-review"?"true":"false");
+ if(!g){$("graphKinds").innerHTML="";text("graphNote","No retained dependency graph is bound.");$("graphRoles").innerHTML="";$("graphNodes").innerHTML="<li>No dependency graph in this projection.</li>";$("graphEdges").innerHTML="";$("reviewImpact").innerHTML="";text("reviewNote","");return}
+ const kinds=g.relationKinds||{};
+ $("graphKinds").innerHTML=kv([["Provenance",kinds.provenance],["Physical coupling",kinds.physicalCoupling],["Statistical similarity",kinds.statisticalSimilarity],["NCP artifact graph",g.ncpArtifactGraph],["Recomputed",g.recomputed]]);
+ text("graphNote",g.note);
+ const reveal=view.graphReveal||{},roles=reveal.roles||{},impact=view.reviewImpact||{};
+ const highlight=new Set(session.graphFocus==="calibration-review"?(impact.needsReview||[]).map(row=>row.id):(reveal.relatedNodeIds||[]));
+ $("graphRoles").innerHTML=kv([
+  ["Raw source",roles.rawSource?roles.rawSource.label:null],
+  ["Correction profile",roles.correctionProfile?roles.correctionProfile.status:null],
+  ["Covariance",roles.covariance?roles.covariance.status:null],
+  ["Analysis",roles.analysis?roles.analysis.label:null],
+  ["Audit",roles.audit?roles.audit.status:null],
+  ["Claims",(roles.claims||[]).map(row=>row.label).join(", ")||(reveal.found?"None":null)]
+ ]);
+ $("graphNodes").innerHTML=(g.nodes||[]).map(n=>`<li data-selected="${highlight.has(n.id)}" data-kind="${esc(n.kind)}"><b>${esc(n.label||n.id)}</b> · ${esc(n.kind)} · ${esc(n.status)}</li>`).join("")||"<li>No nodes.</li>";
+ $("graphEdges").innerHTML=(g.edges||[]).map(e=>`<li>${esc(e.from)} → ${esc(e.to)}</li>`).join("")||"<li>No edges.</li>";
+ $("reviewImpact").innerHTML=(impact.needsReview||[]).length?(impact.needsReview||[]).map(row=>`<li data-selected="${session.graphFocus==="calibration-review"&&highlight.has(row.id)}">${esc(row.kind)} · ${esc(row.label||row.id)} · ${esc(row.status)}</li>`).join(""):"<li>No downstream retained results.</li>";
+ text("reviewNote",impact.note);
+}
 function evidence(event){if(!event){text("reading","—");text("unit","");text("eventStatus","NO DATA");$("evidence").innerHTML=kv([["Relationship","Unknown"]]);text("raw","No bytes retained.");return}
  text("reading",event.originalToken??(Number.isFinite(event.value)?String(event.value):"—"));text("unit",event.unit||"value unavailable");text("eventStatus",event.status);$("eventStatus").dataset.status=tone(event.status);
  $("evidence").innerHTML=kv([["Event",event.id],["Original numeric token",event.originalToken],["Parsed value",Number.isFinite(event.value)?String(event.value):null],["Display precision digits",event.displayPrecisionDigits],["Instrument resolution",event.instrumentResolution],["Recorded time",event.recordedTime],["Timestamp origin",event.timestampOrigin],["Sensor time",event.acquisitionTime],["Bytes",event.byteCount],["Source link",event.sourceLink],["Quality",event.qualityFlags.join(", ")],["Analysis links",event.analysisResultIds.join(", ")||"None"],["Diagnostic",event.error]]);
@@ -446,6 +494,8 @@ fillSources($("source"),session.sourceId,null);
 $("source").onchange=e=>activateSource(e.target.value);
 $("compareSource").onchange=e=>{session.compareSourceId=e.target.value||null;paint()};
 document.querySelectorAll("[data-journey]").forEach(button=>button.onclick=()=>{session.journey=button.dataset.journey;paint();text("announce",`${session.journey} journey`)});
+$("graphSelection").onclick=()=>{session.graphFocus="selection";paint();text("announce","Selected measurement neighborhood")};
+$("graphReview").onclick=()=>{session.graphFocus="calibration-review";paint();const n=((model()&&R.projectSelection(model(),playback()).reviewImpact)||{}).needsReview||[];text("announce",n.length?`Review ${n.map(row=>row.kind).join(", ")}`:"No downstream results need review")};
 document.querySelectorAll("input[name=exportScope]").forEach(input=>input.onchange=()=>{session.exportScope=input.value;paint()});
 $("download").onclick=()=>{const m=model();if(!m)return;const payload=R.evidenceExport(m,R.projectSelection(m,playback()),session.exportScope);const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`gaugelink-export-${payload.identifiers.runId}-${payload.scope}.json`;a.click();URL.revokeObjectURL(a.href);text("announce",`Exported ${payload.scope} identifiers`)};
 $("prev").onclick=()=>choose(playback().index-1);$("play").onclick=togglePlaying;$("scrub").oninput=e=>choose(+e.target.value);

@@ -1,0 +1,83 @@
+{
+  "path-4": {
+    "schema": "gaugelink.known-graph.v1",
+    "relationKind": "abstract_connectivity",
+    "physicalCoupling": "NOT_ESTABLISHED",
+    "provenance": "NOT_THIS_DIAGNOSTIC",
+    "description": "Connected path of four nodes. The second-smallest Laplacian eigenvalue is positive.",
+    "nodes": ["a", "b", "c", "d"],
+    "edges": [["a", "b"], ["b", "c"], ["c", "d"]],
+    "expected": {
+      "connectedComponents": 1,
+      "isolatedNodes": [],
+      "disconnected": false,
+      "zeroEigenvalueMultiplicity": 1,
+      "secondSmallestVanishes": false
+    }
+  },
+  "complete-3": {
+    "schema": "gaugelink.known-graph.v1",
+    "relationKind": "abstract_connectivity",
+    "physicalCoupling": "NOT_ESTABLISHED",
+    "provenance": "NOT_THIS_DIAGNOSTIC",
+    "description": "Complete graph on three nodes.",
+    "nodes": ["a", "b", "c"],
+    "edges": [["a", "b"], ["b", "c"], ["c", "a"]],
+    "expected": {
+      "connectedComponents": 1,
+      "isolatedNodes": [],
+      "disconnected": false,
+      "zeroEigenvalueMultiplicity": 1,
+      "secondSmallestVanishes": false
+    }
+  },
+  "isolated-node": {
+    "schema": "gaugelink.known-graph.v1",
+    "relationKind": "abstract_connectivity",
+    "physicalCoupling": "NOT_ESTABLISHED",
+    "provenance": "NOT_THIS_DIAGNOSTIC",
+    "description": "One edge plus an isolated node. A vanishing λ₂ here coincides with an isolate, but that is not the only cause.",
+    "nodes": ["a", "b", "c"],
+    "edges": [["a", "b"]],
+    "expected": {
+      "connectedComponents": 2,
+      "isolatedNodes": ["c"],
+      "disconnected": true,
+      "zeroEigenvalueMultiplicity": 2,
+      "secondSmallestVanishes": true
+    }
+  },
+  "two-groups": {
+    "schema": "gaugelink.known-graph.v1",
+    "relationKind": "abstract_connectivity",
+    "physicalCoupling": "NOT_ESTABLISHED",
+    "provenance": "NOT_THIS_DIAGNOSTIC",
+    "description": "Two disjoint triangles. λ₂ is zero because the graph has two nonempty groups, not because any node is isolated.",
+    "nodes": ["a", "b", "c", "d", "e", "f"],
+    "edges": [["a", "b"], ["b", "c"], ["c", "a"], ["d", "e"], ["e", "f"], ["f", "d"]],
+    "expected": {
+      "connectedComponents": 2,
+      "isolatedNodes": [],
+      "disconnected": true,
+      "zeroEigenvalueMultiplicity": 2,
+      "secondSmallestVanishes": true,
+      "notIsolatedNodesOnly": true
+    }
+  },
+  "empty-3": {
+    "schema": "gaugelink.known-graph.v1",
+    "relationKind": "abstract_connectivity",
+    "physicalCoupling": "NOT_ESTABLISHED",
+    "provenance": "NOT_THIS_DIAGNOSTIC",
+    "description": "Three isolated nodes. Multiplicity of eigenvalue 0 equals the component count.",
+    "nodes": ["a", "b", "c"],
+    "edges": [],
+    "expected": {
+      "connectedComponents": 3,
+      "isolatedNodes": ["a", "b", "c"],
+      "disconnected": true,
+      "zeroEigenvalueMultiplicity": 3,
+      "secondSmallestVanishes": true
+    }
+  }
+}

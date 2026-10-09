@@ -1,18 +1,24 @@
 """Read-only visualizer core and replaceable neutral test shell."""
 
+from .graph import (GRAPH_SCHEMA, build_provenance_graph, neighborhood, review_impact,
+                    selection_reveal, validate_graph)
 from .model import SCHEMA, SCENARIOS, retained_model, synthetic_model, validate_model, _event
 from .replay import advance, initial_playback, project_selection, select, toggle_play, visible_bounds, zoom
 from .shell import COMPONENTS, TOKENS, component_inventory, export, render, render_workspace
+from .spectral import MEANING as SPECTRAL_MEANING
+from .spectral import diagnose, experiment_report, fixture_report
 from .workspace import (COMPARE_SCHEMA, EXPORT_SCHEMA, JOURNEYS, WORKSPACE_SCHEMA,
                         build_workspace, compare_sources, evidence_export,
                         indicated_applicability, initial_session, project_workspace,
                         switch_journey, switch_source, synthetic_workspace)
 
-__all__ = ["COMPARE_SCHEMA", "COMPONENTS", "EXPORT_SCHEMA", "JOURNEYS", "SCHEMA",
-           "SCENARIOS", "TOKENS", "WORKSPACE_SCHEMA", "advance", "build_workspace",
-           "compare_sources", "component_inventory", "evidence_export", "export",
-           "indicated_applicability", "initial_playback", "initial_session",
-           "project_selection", "project_workspace", "render", "render_workspace",
-           "retained_model", "select", "switch_journey", "switch_source",
-           "synthetic_model", "synthetic_workspace", "toggle_play", "validate_model",
+__all__ = ["COMPARE_SCHEMA", "COMPONENTS", "EXPORT_SCHEMA", "GRAPH_SCHEMA", "JOURNEYS",
+           "SCHEMA", "SCENARIOS", "SPECTRAL_MEANING", "TOKENS", "WORKSPACE_SCHEMA",
+           "advance", "build_provenance_graph", "build_workspace", "compare_sources",
+           "component_inventory", "diagnose", "evidence_export", "experiment_report",
+           "export", "fixture_report", "indicated_applicability", "initial_playback",
+           "initial_session", "neighborhood", "project_selection", "project_workspace",
+           "render", "render_workspace", "retained_model", "review_impact", "select",
+           "selection_reveal", "switch_journey", "switch_source", "synthetic_model",
+           "synthetic_workspace", "toggle_play", "validate_graph", "validate_model",
            "visible_bounds", "zoom", "_event"]

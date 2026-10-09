@@ -44,7 +44,16 @@ The current page is a neutral functional workspace. Its data, replay, selection,
 journeys, and component contracts are independent of the later visual design; see
 [the visualizer foundation](VISUALIZER_FOUNDATION.md) and
 [the design handoff](VISUALIZER_DESIGN_HANDOFF.md). Figma frames are not
-established and are not required to finish these journeys.
+established and are not required to finish these journeys. The inspect view
+projects the retained dependency graph from events, the correction profile,
+unbound covariance, analysis links, the arithmetic audit, and declared claims.
+Selecting a reading highlights that neighborhood. Asking what a correction-profile
+change would affect names those downstream results; it does not rerun NCP or
+propagate covariance. Provenance stays separate from physical coupling and from
+statistical similarity. Spectral connectivity is checked only on known-graph
+fixtures and a withheld synthetic multi-channel experiment. A vanishing second
+Laplacian eigenvalue means the abstract graph is disconnected, including isolated
+nodes and also disconnected groups. It is not applied to one scalar force channel.
 
 The deterministic UI demonstrations do not require NCP and remain unmistakably
 synthetic. `--workspace` opens every source in one page:

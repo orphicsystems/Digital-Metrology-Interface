@@ -50,6 +50,7 @@ Each component lists anatomy, properties, variants, and states.
 | `measurement-trace` | Measurement trace | Yes |
 | `event-timeline` | Event timeline | Yes |
 | `processing-map` | Processing map | No |
+| `dependency-graph` | Dependency graph | Graph focus only |
 | `evidence-inspector` | Evidence inspector | Yes |
 | `correction-profile` | Correction profile | No |
 | `provenance` | Provenance | No |
@@ -107,6 +108,10 @@ Do not purchase fonts or upload private files to new services.
 | `stale` | Referenced but unvalidated correction profile |
 | `out-of-range` | Declared range 1–4 N with 8 N and 9 N refused |
 
+Known-graph fixtures in `src/gaugelink/fixtures/known-graphs.json` check Laplacian
+connectivity only. `two-groups` is the counterexample: λ₂ is zero without any
+isolated node. Those fixtures are not a force-channel view.
+
 A green transport chip must not be readable as calibration or certification.
 Physical qualification remains `NOT_ESTABLISHED` in every fixture.
 
@@ -134,6 +139,10 @@ events from the retained model.
 | Validated range | Indicated-force domain on a correction profile |
 | Physical qualification | Independent of transport health |
 | Export | Projection identifiers, not a new evidence ledger |
+| Dependency graph | Retained computational edges from raw source to result and claim |
+| Review impact | Downstream retained results if the correction profile changes |
+| Physical coupling | Not established by the provenance graph |
+| Statistical similarity | Not used for a single scalar force channel |
 
 ## Provisional visual direction
 

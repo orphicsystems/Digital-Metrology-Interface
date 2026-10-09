@@ -113,7 +113,9 @@ def test_workspace_page_keeps_acquisition_held_and_exports_from_cli(tmp_path):
     assert result["new_acquisition"] is False
     raw = output.read_bytes()
     assert b"data-component=\"compare-panel\"" in raw
+    assert b"data-component=\"dependency-graph\"" in raw
     assert b"data-component=\"evidence-export\"" in raw
+    assert b"Highlight review if correction changes" in raw
     assert b"Acquisition hold" in raw
     assert b"does not compute accuracy" in raw
     assert b"https://" not in raw
