@@ -1,0 +1,10 @@
+{
+  "schema": "gaugelink.reference-rights.v1",
+  "data_rights_review": "dataset_specific_rights_not_a_blanket_training_or_redistribution_grant",
+  "nist_notice": "Dataplot is distributed  under the NIST Public Domain\nNotice.   See the  following web page for the full text\nfor this license\n\n     https://spdx.org/licenses/NIST-PD.html\n",
+  "academic_license_blob_sha1": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7",
+  "academic_source_attribution": "Martin Weber, Volker Wilkens and Sascha Eichstaedt. Tutorial for the deconvolution of hydrophone measurement data. DOI 10.5281/zenodo.10079801.",
+  "selection_notice": "MW_MH44ReIm.csv lines 1-18 only, including header; first 17 frequency rows. Connector UTF-8 text serialized with LF and a final LF. Full-file blob is an upstream identity, not a local whole-file verification.",
+  "product_license_changed": false,
+  "academic_repository_license_file": "reference-GPL-3.0.txt"
+}

@@ -1,0 +1,9 @@
+{
+  "schema": "gaugelink.context.v1",
+  "device": {"id": "demo-caliper-001", "manufacturer": null, "model": "simulated length fixture", "serial": null},
+  "part": {"number": "DEMO-SPACER", "revision": "A", "lot": "SIM-001"},
+  "procedure": {"id": "DEMO-LENGTH", "revision": "1"},
+  "calibration": {"status": "unknown", "certificate_id": null, "valid_from": null, "valid_until": null},
+  "source": {"id": "demo-length-capture-001", "semantics": "simulated", "clock_id": "demo-clock"},
+  "inspection": {"quantity": "length", "unit": "mm", "lower": "9.95", "upper": "10.05", "rule": "nominal-inclusive"}
+}

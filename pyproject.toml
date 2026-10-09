@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "notations-gaugelink"
+version = "0.1.0"
+description = "Offline-first instrument capture and traceable measurement evidence"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+gaugelink = "gaugelink.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+gaugelink = ["product.json", "fixtures/*.json", "fixtures/*.jsonl", "fixtures/*.csv", "fixtures/*.txt"]

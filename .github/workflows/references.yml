@@ -1,0 +1,58 @@
+name: GaugeLink institutional reference integration
+# Both repositories are private. Explicit operator dispatch and separately
+# provisioned read-only cross-repository access are required; no public fallback.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  installed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+    steps:
+      - name: Require explicit NCP repository read access
+        env:
+          NET_READ_TOKEN: ${{ secrets.GAUGELINK_NET_READ_TOKEN }}
+        shell: bash
+        run: |
+          test -n "$NET_READ_TOKEN" || { echo 'BLOCKED: configure a read-only GAUGELINK_NET_READ_TOKEN for the pinned private NCP repository'; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: product
+      - uses: actions/checkout@v4
+        with:
+          repository: atomtrapping/Notations-Control-Protocol
+          ref: d242abd94f55dc415f1919a22dcddca337fa9485
+          token: ${{ secrets.GAUGELINK_NET_READ_TOKEN }}
+          persist-credentials: false
+          path: net
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build and test noneditable isolated packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/references-env"
+          PY="$RUNNER_TEMP/references-env/bin/python"
+          "$PY" -m pip install 'setuptools>=77' wheel 'numpy==2.4.3' 'cryptography==46.0.0' 'websockets==16.0' 'pytest==9.0.2'
+          "$PY" -m pip wheel --no-deps --no-build-isolation ./net --wheel-dir "$RUNNER_TEMP/net-wheel"
+          "$PY" -m pip wheel --no-deps --no-build-isolation ./product --wheel-dir "$RUNNER_TEMP/product-wheel"
+          NW=$(find "$RUNNER_TEMP/net-wheel" -name '*.whl' -print -quit)
+          PW=$(find "$RUNNER_TEMP/product-wheel" -name '*.whl' -print -quit)
+          "$PY" -m pip install --no-deps "$NW" "$PW"
+          "$PY" product/scripts/check_references_installed.py --net-wheel "$NW" --product-wheel "$PW" --output-dir "$RUNNER_TEMP/references-check"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-references-${{ matrix.python }}
+          path: |
+            ${{ runner.temp }}/references-check/summary.json
+            ${{ runner.temp }}/references-check/installed.xml
+            ${{ runner.temp }}/references-check/*.log
+          retention-days: 14

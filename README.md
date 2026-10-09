@@ -18,17 +18,17 @@ Component inspection, polymer-part investigations, laboratory measurements, and 
 
 ## Development status
 
-**Repository review: 7 October 2026.** The default branch and the executable development work are different review objects.
+**Repository review: 9 October 2026.** This integration branch brings the executable GaugeLink stack onto the current documented baseline. It remains a development candidate until its pull request is reviewed and merged.
 
 | Reference | What is available |
 | --- | --- |
-| [`main` baseline `d5466a6`](https://github.com/atomtrapping/Notations-GaugeLink/commit/d5466a6e58ddf699e4992da24cf5f68036f9bf79) | This repository overview. The reviewed default branch does not contain the Python implementation or an installable package. |
-| [Draft station PR #5](https://github.com/atomtrapping/Notations-GaugeLink/pull/5), reviewed head `7cd95b0` | Finite-run preparation, acquisition orchestration, existing NCP/NET analysis, local Dashplate reporting, retained inspection, and raw-byte restoration, building on the earlier capture core and Link adapter. |
-| [Configuration 001 station guide at the reviewed revision](https://github.com/atomtrapping/Notations-GaugeLink/blob/7cd95b0a76a2b729c3d19496337d6c918b1bc7b6/docs/STATION.md) | Commands, source format, retained-file layout, recovery semantics, and package/dependency qualification procedure. |
+| [`main`](https://github.com/atomtrapping/Notations-GaugeLink/tree/main) | Product scope, system boundary, and assessment requirements. |
+| This integration candidate | Installable Python package, dependency-free capture core, bounded station acquisition, NCP analysis bridge, local Dashplate reporting, retained inspection, replay, and raw-byte restoration. |
+| [Configuration 001 station guide](docs/STATION.md) | Commands, source format, retained-file layout, recovery semantics, and package/dependency qualification procedure. |
 
-The station development record describes executed software tests and Linux pseudo-terminal demonstrations with **synthetic force records**. Those are not observations from a physical gauge. Its integrated verification used a retained local NCP/NET candidate and an explicitly identified development dependency environment; the unchanged exact-pin release gate remained blocked. It is not evidence of a released, combined-qualified product.
+The station development record describes executed software tests and Linux pseudo-terminal demonstrations with **synthetic force records**. Those are not observations from a physical gauge. Its integrated verification used an explicitly identified NCP/NET candidate and development dependency environment. A reproducibly available paired NCP package and green hosted verification remain release gates. This is not evidence of a released, combined-qualified product.
 
-A working acquisition implementation in a draft branch should not be described as absent. Equally, its presence does not make it available from `main` or establish electrical compatibility, instrument calibration, product safety, EMC performance, or inspection qualification.
+The presence of working acquisition software does not establish electrical compatibility, instrument calibration, product safety, EMC performance, or inspection qualification.
 
 <a id="development-principles"></a>
 
@@ -74,7 +74,15 @@ Preserve host receipt timestamps as host receipt timestamps; they are not instru
 
 ## Software evaluation
 
-The following commands apply to the reviewed **development implementation**, not to the overview-only default branch. Use Linux, the selected GaugeLink revision, and the explicitly compatible NCP/NET package identified in the [station guide](https://github.com/atomtrapping/Notations-GaugeLink/blob/7cd95b0a76a2b729c3d19496337d6c918b1bc7b6/docs/STATION.md). Do not assume that installing the NCP default branch supplies the station's dependency closure.
+The dependency-free capture core can be installed and checked without NCP:
+
+```sh
+python -m pip install .
+python -m unittest discover -s tests -v
+python -m compileall -q src tests
+```
+
+The integrated station commands require Linux and the explicitly compatible NCP/NET package identified in the [station guide](docs/STATION.md). Do not assume that installing the NCP default branch supplies the station's dependency closure.
 
 ```sh
 python -m gaugelink station demo --output-dir station-demo
@@ -120,9 +128,9 @@ Agent access belongs to the existing downstream MCP boundary. An agent can inspe
 
 ## Development direction
 
-The next physical milestone is one documented and characterized read-only instrument/interface configuration with retained bench evidence. Additional instrument adapters, original sensor modules, and broader measurement workflows require their own requirements and validation.
+The next physical milestone is one documented and characterized read-only instrument/interface configuration with retained bench evidence. The immediate software gates are review and merge of this integration candidate, green hosted source and installed-wheel checks, and a reproducibly available paired NCP package. Additional instrument adapters, original sensor modules, and broader measurement workflows require their own requirements and validation.
 
-The earlier One, Station, Mobile, and Hub names describe form-factor/workflow directions, not a released hardware catalogue. The station software path is implemented in the cited draft; it must not be conflated with a qualified bench product. Additional instruments and form factors should extend the shared contracts rather than introduce parallel runtimes.
+The earlier One, Station, Mobile, and Hub names describe form-factor/workflow directions, not a released hardware catalogue. The implemented station software path must not be conflated with a qualified bench product. Additional instruments and form factors should extend the shared contracts rather than introduce parallel runtimes.
 
 ## Repository access and licensing
 

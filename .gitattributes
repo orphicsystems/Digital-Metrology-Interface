@@ -1,0 +1,7 @@
+* text=auto eol=lf
+# Retained fixture and licence bytes must not be rewritten at checkout.
+src/gaugelink/fixtures/* -text
+# Unified patches contain significant context-prefix spaces and exact bytes.
+*.patch -text
+# Preserve verbatim logs and owner artifact hashes on every checkout.
+validation/** -text

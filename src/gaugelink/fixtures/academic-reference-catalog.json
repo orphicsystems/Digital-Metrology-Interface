@@ -1,0 +1,139 @@
+{
+  "schema": "gaugelink.academic-reference-catalog.v1",
+  "reviewed_at": "2026-10-06T04:02:19.256769+00:00",
+  "integrated": {
+    "nist-pontius": {
+      "title": "NIST Pontius load-cell data",
+      "institution": "NIST",
+      "upstream_revision": "d837c4af1282e51667ed75a02433f5e5590f1c6d",
+      "upstream_blob": "62e5292ae7798d61e18da8ef6cc8b9e41337b4e5",
+      "source_url": "https://github.com/usnistgov/dataplot/blob/d837c4af1282e51667ed75a02433f5e5590f1c6d/lib/data/PONTIUS.DAT",
+      "reference_url": "https://www.itl.nist.gov/div898/strd/lls/data/LINKS/v-Pontius.shtml",
+      "sha256": "7854389f4b3058fc1d1f03250843d2c2ef00e09162939339769e9cb9ab1e8d8c",
+      "byte_count": 1778,
+      "rows": 40,
+      "source_scope": "complete_upstream_file",
+      "upstream_lines": [
+        1,
+        65
+      ],
+      "whole_file_hash_checked": true,
+      "origin": "publisher_reported_observed_data",
+      "quantity": [
+        "load",
+        "deflection"
+      ],
+      "units": [
+        null,
+        null
+      ],
+      "acquisition_time": null,
+      "joint_uncertainty": "not_supplied",
+      "rights": "NIST-PD",
+      "rights_url": "https://spdx.org/licenses/NIST-PD.html",
+      "split_group": "nist-pontius-load-cell-experiment",
+      "intended_use": "published_polynomial_reference_arithmetic_and_data_mapping"
+    },
+    "ptb-mh44-first17": {
+      "title": "MH44 hydrophone calibration, first 17 frequency rows",
+      "institution": "PTB / University of Helsinki authors",
+      "upstream_revision": "2de078bd09a58ed4063d2a6b477a94310a6e1039",
+      "upstream_blob": "6acabcdb3281bed7b93563915e36b28f0e6e4801",
+      "source_url": "https://github.com/Ma-Weber/Tutorial-Deconvolution/blob/2de078bd09a58ed4063d2a6b477a94310a6e1039/HydrophoneCalibrationData/MW_MH44ReIm.csv",
+      "reference_url": "https://doi.org/10.5281/zenodo.10079801",
+      "sha256": "598b7ac55a7835ed646a5b7defa82f057fac542a259c67a78498fbf62ca743f1",
+      "byte_count": 3151,
+      "rows": 17,
+      "source_scope": "connector_lines_reserialized_with_LF_and_final_LF",
+      "upstream_lines": [
+        1,
+        18
+      ],
+      "whole_file_hash_checked": false,
+      "origin": "published_calibration_reference_subset",
+      "quantity": [
+        "frequency",
+        "complex_sensitivity"
+      ],
+      "units": [
+        "MHz",
+        "V/Pa"
+      ],
+      "acquisition_time": null,
+      "joint_uncertainty": "pointwise_real_imag_covariance_only_cross_frequency_unknown",
+      "rights": "repository_GPL-3.0_notice_data_specific_grant_not_separately_established",
+      "rights_url": "https://github.com/Ma-Weber/Tutorial-Deconvolution/blob/2de078bd09a58ed4063d2a6b477a94310a6e1039/LICENSE",
+      "split_group": "weber-wilkens-eichstaedt-hydrophone-reference",
+      "intended_use": "pointwise_covariance_and_magnitude_uncertainty_benchmark_not_deconvolution"
+    }
+  },
+  "metadata_only": [
+    {
+      "id": "uci-zema-hydraulic",
+      "kind": "experimental_condition_monitoring_data",
+      "title": "Condition monitoring of hydraulic systems",
+      "institution": "ZeMA/Saarland University; UCI repository",
+      "doi": "10.24432/C5CW21",
+      "source_url": "https://archive.ics.uci.edu/dataset/447/condition+monitoring+of+hydraulic+systems",
+      "license": "CC-BY-4.0",
+      "size_note": "73.1 MB archive",
+      "scope": "2205 cycles of 60 s; sensor channels and target labels",
+      "acquisition": "NOT_ACQUIRED_DOWNLOAD_FAILED",
+      "integration": "NOT_IMPLEMENTED",
+      "uncertainty": "traceable_joint_uncertainty_not_established",
+      "split_group": "zema-hydraulic-rig-2015",
+      "alias_doi": "10.5281/zenodo.1323611",
+      "warning": "UCI and Zenodo copies are not independent experiments. Split by cycle, not repeated overlapping windows."
+    },
+    {
+      "id": "simods-ad-enkf",
+      "kind": "method_and_code_not_physical_data",
+      "title": "Autodifferentiable Ensemble Kalman Filters",
+      "authors": [
+        "Yuming Chen",
+        "Daniel Sanz-Alonso",
+        "Rebecca Willett"
+      ],
+      "doi": "10.1137/21M1434477",
+      "source_url": "https://epubs.siam.org/doi/10.1137/21M1434477",
+      "code_url": "https://github.com/ymchen0/torchEnKF",
+      "institutional_index": "https://ifds.info/products/",
+      "integration": "METADATA_ONLY_NOT_REPRODUCED",
+      "license": "CODE_AND_DATA_RIGHTS_NOT_YET_REVIEWED",
+      "scope": "Lorenz-96 simulation benchmark; not a physical instrument calibration dataset"
+    },
+    {
+      "id": "tugraz-multiline-trl",
+      "kind": "academic_measurement_data_and_method",
+      "title": "Linear Uncertainty Propagation in Multiline TRL Calibration: Dataset and Code",
+      "institution": "Graz University of Technology",
+      "author": "Ziad Hatab",
+      "doi": "10.3217/gvzyw-1ea97",
+      "source_url": "https://repository.tugraz.at/records/gvzyw-1ea97",
+      "integration": "METADATA_ONLY_NOT_ACQUIRED",
+      "scope": "CPW wave-parameter calibration measurements on alumina; approximately 197 MB archive",
+      "license": "RIGHTS_NOT_YET_REVIEWED"
+    },
+    {
+      "id": "ptb-pydynamic",
+      "kind": "metrology_method_library",
+      "institution": "PTB",
+      "source_url": "https://github.com/PTBresearch/PyDynamic",
+      "integration": "METADATA_ONLY_NOT_INSTALLED_OR_REPRODUCED",
+      "scope": "Dynamic measurement uncertainty methods; existing NET transport is used in this increment",
+      "license": "UPSTREAM_LICENSE_REVIEW_REQUIRED_BEFORE_VEND_OR_RUNTIME_BINDING"
+    }
+  ],
+  "policy": {
+    "automatic_network_fetch": false,
+    "automatic_training": false,
+    "source_prestige_is_physical_validation": false,
+    "source_roles": [
+      "published_data",
+      "reference_statistics",
+      "method_metadata"
+    ],
+    "private_gaugelink_records_relabelled_as_public_data": false
+  },
+  "rights_file": "reference-rights.json"
+}

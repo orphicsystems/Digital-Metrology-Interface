@@ -1,0 +1,108 @@
+name: GaugeLink installed NCP integration
+on:
+  pull_request:
+    paths:
+      - 'src/gaugelink/**'
+      - 'tests/**'
+      - 'scripts/check_acquisition_installed.py'
+      - 'scripts/check_reference_design.py'
+      - 'hardware/reference-rx-cable.json'
+      - 'pyproject.toml'
+      - '.github/workflows/link-sbc-sdk.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+    steps:
+      - name: Require explicit NCP repository read access
+        env:
+          NET_READ_TOKEN: ${{ secrets.GAUGELINK_NET_READ_TOKEN }}
+        shell: bash
+        run: |
+          test -n "$NET_READ_TOKEN" || { echo 'BLOCKED: configure read-only GAUGELINK_NET_READ_TOKEN access to the pinned private NCP repository'; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: atomtrapping/Notations-Control-Protocol
+          ref: d242abd94f55dc415f1919a22dcddca337fa9485
+          token: ${{ secrets.GAUGELINK_NET_READ_TOKEN }}
+          path: net
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build and install both exact source candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/gaugelink-env"
+          PY="$RUNNER_TEMP/gaugelink-env/bin/python"
+          "$PY" -m pip install 'setuptools>=77' wheel 'numpy==2.4.3' 'cryptography==46.0.0' 'websockets==16.0' 'pytest==9.0.2'
+          "$PY" -m pip wheel --no-deps --no-build-isolation ./net --wheel-dir "$RUNNER_TEMP/net-wheel"
+          "$PY" -m pip wheel --no-deps --no-build-isolation ./product --wheel-dir "$RUNNER_TEMP/product-wheel"
+          NW=$(find "$RUNNER_TEMP/net-wheel" -name '*.whl' -print -quit)
+          PW=$(find "$RUNNER_TEMP/product-wheel" -name '*.whl' -print -quit)
+          "$PY" -m pip install --no-deps "$NW" "$PW"
+      - name: Complete installed suite including genuine Linux PTY
+        shell: bash
+        run: |
+          set -euo pipefail
+          PY="$RUNNER_TEMP/gaugelink-env/bin/python"
+          mkdir -p "$RUNNER_TEMP/gaugelink-full"
+          cp -R product/tests "$RUNNER_TEMP/gaugelink-full/"
+          cd "$RUNNER_TEMP/gaugelink-full"
+          printf '[pytest]\n' > pytest.ini
+          unset PYTHONPATH PYTHONHOME PYTEST_ADDOPTS PYTEST_PLUGINS || true
+          export PYTHONNOUSERSITE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
+          "$PY" -I - <<'PY'
+          from pathlib import Path
+          import importlib, sys
+          from ciw.link_serial import acquisition_limits
+          names = ('gaugelink', 'ciw.link_study', 'ciw.link_improvement',
+                   'ciw.link_pinwheel', 'ciw.link_references', 'ciw.link_measurements',
+                   'ciw.link_measurement_io')
+          for name in names:
+              path = Path(importlib.import_module(name).__file__).resolve()
+              assert path.is_relative_to(Path(sys.prefix).resolve()), str(path)
+          assert acquisition_limits(max_records=1)['max_records'] == 1
+          PY
+          "$PY" -I -m pytest -q -c pytest.ini tests --junitxml=full.xml
+          "$PY" -I - <<'PY'
+          import xml.etree.ElementTree as ET
+          cases = ET.parse('full.xml').findall('.//testcase')
+          assert len(cases) >= 305, len(cases)
+          for case in cases:
+              assert case.find('failure') is None and case.find('error') is None
+              if case.find('skipped') is not None:
+                  assert case.get('name') == 'test_missing_net_is_explicit' and case.get('classname', '').endswith('NoNetTests'), case.attrib
+          PY
+      - name: Exact package inventories and acquisition replay MCP journeys
+        shell: bash
+        run: |
+          set -euo pipefail
+          PY="$RUNNER_TEMP/gaugelink-env/bin/python"
+          NW=$(find "$RUNNER_TEMP/net-wheel" -name '*.whl' -print -quit)
+          PW=$(find "$RUNNER_TEMP/product-wheel" -name '*.whl' -print -quit)
+          "$PY" -I product/scripts/check_acquisition_installed.py --net-wheel "$NW" --product-wheel "$PW" --output-dir "$RUNNER_TEMP/gaugelink-acquisition"
+          "$PY" -I product/scripts/check_reference_design.py --net-wheel "$NW" --output-dir "$RUNNER_TEMP/gaugelink-design"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-gaugelink-integration-${{ matrix.python }}
+          path: |
+            ${{ runner.temp }}/gaugelink-full/full.xml
+            ${{ runner.temp }}/gaugelink-acquisition/summary.json
+            ${{ runner.temp }}/gaugelink-acquisition/installed.xml
+            ${{ runner.temp }}/gaugelink-acquisition/*.log
+            ${{ runner.temp }}/gaugelink-design/summary.json
+          retention-days: 14

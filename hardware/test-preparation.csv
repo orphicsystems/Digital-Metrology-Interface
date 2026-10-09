@@ -1,0 +1,11 @@
+id,domain,configuration_id,procedure_and_edition,level_or_limit,reference_instrument_and_calibration,result,observed_value,unit,report_reference,owner_role
+P01,connector and ground continuity,,,,,NOT_RUN,,,,hardware engineer
+P02,power and fault temperature,,,,,NOT_RUN,,,,safety assessor
+P03,insulation and protection,,,,,NOT_RUN,,,,safety assessor
+P04,mechanical enclosure and accessible parts,,,,,NOT_RUN,,,,safety assessor
+E01,conducted and radiated emissions,,,,,NOT_RUN,,,,EMC laboratory
+E02,ESD immunity,,,,,NOT_RUN,,,,EMC laboratory
+E03,RF immunity,,,,,NOT_RUN,,,,EMC laboratory
+E04,EFT and surge applicability,,,,,NOT_RUN,,,,EMC laboratory
+E05,power disturbances and recovery,,,,,NOT_RUN,,,,EMC laboratory
+F01,force source and timing comparison,,,,,NOT_RUN,,,,metrology owner

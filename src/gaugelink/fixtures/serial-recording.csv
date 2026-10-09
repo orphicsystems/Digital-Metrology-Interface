@@ -1,0 +1,4 @@
+record_id,observed_at,quantity,value,unit,stable
+reading-001,2026-10-05T12:00:00Z,length,10.01,mm,true
+reading-002,2026-10-05T12:00:01Z,length,10.08,mm,true
+reading-003,2026-10-05T12:00:02Z,length,9.99,mm,unknown
