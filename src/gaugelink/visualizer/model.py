@@ -132,7 +132,11 @@ def synthetic_model(scenario: str) -> dict[str, Any]:
                  "configurationId": "synthetic-profile-v1", "channelId": "CH0",
                  "quantity": "force", "unit": "N", "declaredRecordFormat": "numeric_and_N_CRLF",
                  "interfaceSoftware": "synthetic-declaration-v1",
-                 "runtimeIdentity": "synthetic-declaration-v1"},
+                 "runtimeIdentity": "synthetic-declaration-v1",
+                 "calibrationApplicability": {
+                     "status": "NOT_ESTABLISHED", "instrumentMatch": None,
+                     "validatedRange": None,
+                     "reasons": ["No measured-reference calibration profile is bound"]}},
         notes=["Deterministic software demonstration", "No physical instrument, calibration, or qualification"],
     )
 
@@ -172,6 +176,10 @@ def _model(*, mode: str, scenario: str | None, run_id: str, manifest_id: str | N
            analysis: dict[str, Any] | None, profile: dict[str, Any], notes: list[str]) -> dict[str, Any]:
     if len(events) > MAX_EVENTS:
         raise ValueError(f"Visualizer event budget exceeded ({MAX_EVENTS})")
+    profile.setdefault("calibrationApplicability", {
+        "status": "NOT_ESTABLISHED", "instrumentMatch": None, "validatedRange": None,
+        "reasons": ["No measured-reference calibration profile is bound"],
+    })
     linked = set(analysis["sourceEventIds"]) if analysis else set()
     for row in events:
         if row["id"] in linked and analysis is not None:
@@ -348,7 +356,7 @@ def _retained_events(root: Path, status: str) -> tuple[list[dict[str, Any]], dic
                   "nominalComparison": native_model.get("nominal_comparison"), "audit": audit.get("status")}
     manifest = profile["manifest"]
     channel = manifest["channels"][0]
-    return events, result, {
+    view = {
         "instrument": manifest.get("instrument_id") or manifest.get("device_id") or "recorded instrument",
         "procedureRef": profile.get("procedure", {}).get("sha256"),
         "calibrationRef": next((row.get("calibration_ref") for row in observations if row.get("calibration_ref") is not None), None),
@@ -359,6 +367,22 @@ def _retained_events(root: Path, status: str) -> tuple[list[dict[str, Any]], dic
         "interfaceSoftwareRef": manifest.get("firmware", {}).get("content_ref"),
         "runtimeIdentity": c.content_identity(profile.get("net_runtime")),
     }
+    view["calibrationApplicability"] = _retained_applicability(root, view)
+    return events, result, view
+
+
+def _retained_applicability(root: Path, profile: dict[str, Any]) -> dict[str, Any]:
+    from ..calibration import applicability_from_spec
+    from ..contracts import decode
+    path = Path(root) / "analysis.json"
+    if not path.is_file():
+        return {"status": "UNKNOWN", "instrumentMatch": None, "validatedRange": None,
+                "reasons": ["No analysis record is bound"]}
+    return applicability_from_spec(
+        decode(path.read_bytes()),
+        instrument_id=profile.get("instrument"),
+        configuration_id=profile.get("configurationId"),
+    )
 
 
 def retained_model(directory: str | Path) -> dict[str, Any]:

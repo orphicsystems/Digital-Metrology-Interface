@@ -63,6 +63,12 @@
       "procedureRef": "synthetic-fixture-v1",
       "quantity": "force",
       "runtimeIdentity": "synthetic-declaration-v1",
+      "calibrationApplicability": {
+        "status": "NOT_ESTABLISHED",
+        "instrumentMatch": null,
+        "validatedRange": null,
+        "reasons": ["No measured-reference calibration profile is bound"]
+      },
       "sampleRef": "DEMO-COUPON-001",
       "unit": "N"
     },
@@ -420,6 +426,12 @@
       "procedureRef": "synthetic-fixture-v1",
       "quantity": "force",
       "runtimeIdentity": "synthetic-declaration-v1",
+      "calibrationApplicability": {
+        "status": "NOT_ESTABLISHED",
+        "instrumentMatch": null,
+        "validatedRange": null,
+        "reasons": ["No measured-reference calibration profile is bound"]
+      },
       "sampleRef": "DEMO-COUPON-001",
       "unit": "N"
     },
@@ -640,6 +652,12 @@
       "procedureRef": "synthetic-fixture-v1",
       "quantity": "force",
       "runtimeIdentity": "synthetic-declaration-v1",
+      "calibrationApplicability": {
+        "status": "NOT_ESTABLISHED",
+        "instrumentMatch": null,
+        "validatedRange": null,
+        "reasons": ["No measured-reference calibration profile is bound"]
+      },
       "sampleRef": "DEMO-COUPON-001",
       "unit": "N"
     },
@@ -949,6 +967,12 @@
       "procedureRef": "synthetic-fixture-v1",
       "quantity": "force",
       "runtimeIdentity": "synthetic-declaration-v1",
+      "calibrationApplicability": {
+        "status": "NOT_ESTABLISHED",
+        "instrumentMatch": null,
+        "validatedRange": null,
+        "reasons": ["No measured-reference calibration profile is bound"]
+      },
       "sampleRef": "DEMO-COUPON-001",
       "unit": "N"
     },

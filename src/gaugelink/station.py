@@ -395,8 +395,15 @@ def inspect(directory: str | Path) -> dict[str, Any]:
     health = {"status": "FAULT" if faults else "INTERRUPTED" if stop in {"CANCELLED", "IDLE_TIMEOUT"} else "BOUNDED_STOP",
               "terminal_settings_restore": restored, "faults": faults,
               "sample_completeness": "NOT_ESTABLISHED", "automatic_retry": False}
+    from .calibration import applicability_from_spec
+    spec = c.loads(raws["analysis.json"], 65536)
+    profile = c.loads(raws["profile.json"], 65536)
+    instrument = (profile.get("manifest") or {}).get("instrument_id") or profile.get("instrument_id")
+    configuration = profile.get("profile_id")
     return {**summary, "manifest_id": manifest["manifest_id"], "directory": str(root),
-            "transport_health": health}
+            "transport_health": health,
+            "calibration_applicability": applicability_from_spec(
+                spec, instrument_id=instrument, configuration_id=configuration)}
 
 
 def report(directory: str | Path) -> dict[str, Any]:
@@ -580,11 +587,16 @@ def main(argv: list[str] | None = None) -> int:
     source.add_argument("--demo-scenario", choices=("normal", "malformed", "interrupted", "empty"),
                         help="Explicit deterministic synthetic demonstration")
     p.add_argument("--output", required=True)
+    p = commands.add_parser("calibration", help="Offline measured-reference affine fit; does not run NCP correction")
+    p.add_argument("calibration_args", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
     try:
         if args.command == "visualize":
             from .visualizer import export
             result = export(args.output, directory=args.run, scenario=args.demo_scenario)
+        elif args.command == "calibration":
+            from .calibration import main as calibration_main
+            return calibration_main(args.calibration_args)
         else:
             c, study, _, _, _, _, _, _, _, read_bytes = _apis()
         if args.command == "demo":

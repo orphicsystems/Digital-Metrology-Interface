@@ -54,9 +54,13 @@ def main(argv: list[str] | None = None) -> int:
     if selected and selected[0] == "station":
         from .station import main as station_main
         return station_main(selected[1:])
+    if selected and selected[0] == "calibration":
+        from .calibration import main as calibration_main
+        return calibration_main(selected[1:])
     parser = argparse.ArgumentParser(prog="gaugelink", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("station", help="Optional NET-backed force-gauge acquisition and Dashplate")
+    commands.add_parser("calibration", help="Offline measured-reference affine fit; does not run NCP correction")
     from .readiness import MARKETS, PROFILES, USES
     readiness = commands.add_parser("readiness", help="Offline product/market review; never authorizes release")
     readiness.add_argument("--market", choices=MARKETS, default="all")

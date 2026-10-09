@@ -55,6 +55,7 @@ def test_normal_events_and_result_share_stable_evidence_ids():
     assert all(row["recordedTime"].startswith("synthetic fixture sequence ")
                for row in model["events"])
     assert model["profile"]["configurationId"] == "synthetic-profile-v1"
+    assert model["profile"]["calibrationApplicability"]["status"] == "NOT_ESTABLISHED"
     assert model["profile"]["declaredRecordFormat"] == "numeric_and_N_CRLF"
     assert b".toFixed(" not in visualizer.render(model)
 

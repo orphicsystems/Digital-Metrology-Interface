@@ -110,6 +110,30 @@ no certificate; missing uncertainty is not replaced with a sensor specification.
 The existing pinwheel analysis input can instead carry an explicitly supplied native
 uncertainty budget. NET validates its binding to the capture.
 
+A measured-reference dataset can estimate those same `gain` / `offset` /
+`input_range` fields without running NCP correction, covariance propagation, or
+arithmetic audit:
+
+```sh
+python -m gaugelink calibration fit measured-reference.json \
+  --withhold-cycle C --output calibration-profile.json
+python -m gaugelink calibration inspect calibration-profile.json \
+  --instrument-id DEVICE --configuration-id 001-force-serial --indicated 2.020
+python -m gaugelink calibration apply calibration-profile.json \
+  configuration-001/analysis.json --output configuration-001/analysis-fitted.json
+```
+
+The contract requires indicated force, measured reference force, unit, instrument
+and configuration identity, run/load-cycle, loading direction, and optional
+uncertainty/correlation/conditions. A declared-exact scalar is not sufficient.
+Validation withholds whole load cycles, reports hysteresis without correcting it,
+and refuses insufficient span, singular designs, and unstable cycle-to-cycle
+gains. `inspect` and the visualizer provenance panel show profile status, identity
+match, validated range, and an explicit refusal outside that domain. Applying a
+profile copies coefficients into the existing analysis object; `joint_covariance`
+stays unbound. Physical accuracy still requires actual gauge/reference
+observations. The packaged fixture is a software demonstration only.
+
 The physical command requires explicit `--allow-read`, opens only the selected port,
 uses the original bounded capture implementation, and then closes acquisition before
 processing. No write, polling, zeroing, tare, reconnect, machine action or background
