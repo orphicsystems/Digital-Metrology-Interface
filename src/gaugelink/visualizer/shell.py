@@ -352,6 +352,7 @@ try{workspace=JSON.parse(document.getElementById("workspace").textContent)}
 catch(err){document.getElementById("boot").textContent="Projection could not be read. Evidence was not replaced.";return}
 const $=id=>document.getElementById(id);
 const session={sourceId:workspace.selectedSourceId,compareSourceId:null,journey:"inspect",exportScope:"selected-event",playbackBySource:{},loadError:null};
+let lastFocus=null;
 function model(){return workspace.models[session.sourceId]}
 function playback(){const m=model();if(!m)return null;if(!session.playbackBySource[session.sourceId])session.playbackBySource[session.sourceId]=R.initialPlayback(m.events.length,m.rendering.visibleWindow);return session.playbackBySource[session.sourceId]}
 function setPlayback(next){session.playbackBySource[session.sourceId]=next}
@@ -364,6 +365,7 @@ function failed(){return (workspace.failedSources||[]).find(row=>row.id===sessio
 function paint(){
  const error=failed();
  $("boot").hidden=true;$("app").hidden=false;
+ $("source").value=session.sourceId;
  if(error){$("mode").textContent=`${error.label}. Synthetic data was not substituted.`;$("notes").textContent=error.unavailableReason||"Source unavailable";$("health").innerHTML="";$("metadata").innerHTML=chip("Source","UNAVAILABLE");text("primary","—");text("announce",error.unavailableReason||"Source unavailable");return}
  const m=model();if(!m){text("boot","Selected source is unavailable. Evidence was not replaced.");$("boot").hidden=false;$("app").hidden=true;return}
  const play=playback(),view=R.projectSelection(m,play),event=view.selectedEventId?m.events[view.selectedIndex]:null;
@@ -383,14 +385,22 @@ function paint(){
  const showInspect=session.journey==="inspect"||session.journey==="diagnose";
  ["inspect-primary","inspect-trace","inspect-timeline","inspect-map","inspect-evidence","inspect-profile","inspect-provenance"].forEach(id=>$(id).hidden=!showInspect);
  $("diagnose-panel").hidden=!showInspect;
+ if(session.compareSourceId===session.sourceId)session.compareSourceId=null;
  primary(m,event);text("traceBasis",m.summary.recordedTimestampBasis);trace(m,view);timeline(m,view);pipeline(m,view);evidence(event);profile(m,event);provenance(m,view,event);diagnostics(m,view);compare(m);exportPanel(m,view);agent(m);
+ const focus={inspect:"inspect-primary",compare:"compare-panel",diagnose:"diagnose-panel",export:"export-panel"}[session.journey];
+ const focusKey=session.journey+":"+session.sourceId;
+ if(focus&&!$(focus).hidden&&focusKey!==lastFocus){lastFocus=focusKey;$(focus).scrollIntoView({block:"start",behavior:"auto"});}
  $("scrub").max=Math.max(0,m.events.length-1);$("scrub").value=play.index;$("play").textContent=play.playing?"Pause":"Play";
  ["prev","play","zoomIn","zoomOut","scrub"].forEach(id=>$(id).disabled=!m.events.length);
 }
 function LIVE_LABEL(m){return m.source.mode==="retained"?"REPLAY · not live":"SIMULATION · not live"}
 function fillSources(select,selected,skip){
+ const prior=select.onchange;select.onchange=null;
  select.innerHTML=(workspace.catalog||[]).filter(row=>row.id!==skip).map(row=>`<option value="${esc(row.id)}" ${row.id===selected?"selected":""}>${esc(row.title)} · ${esc(row.kind)}${row.unavailable?" · UNAVAILABLE":""}</option>`).join("");
+ select.value=selected||"";
+ select.onchange=prior;
 }
+function activateSource(id){session.sourceId=id;session.loadError=null;if(session.compareSourceId===id)session.compareSourceId=null;$("source").value=id;paint();text("announce",`Source ${id}`)}
 function primary(m,event){
  if(!event){text("primary","—");text("primaryUnit",m.profile.unit||"");text("primaryQuantity",m.profile.quantity||"");text("primaryUncertainty","Unknown");text("primaryStatus","NO DATA");return}
  text("primary",event.originalToken??(Number.isFinite(event.value)?String(event.value):"—"));
@@ -433,7 +443,7 @@ function agent(m){text("agentStatus",`${m.agentUse.status}. ${m.agentUse.reason}
 function choose(index,announce=true){const current=playback();if(!current)return;setPlayback(R.selectPlayback(current,index));paint();if(announce&&model()&&model().events[playback().index])text("announce",`Selected ${model().events[playback().index].id}`)}
 let timer=null;function togglePlaying(){const current=playback();if(!current)return;setPlayback(R.togglePlay(current));clearInterval(timer);timer=null;const next=playback();if(next&&next.playing)timer=setInterval(()=>{setPlayback(R.advancePlayback(playback()));paint();if(!playback().playing)clearInterval(timer)},650);paint()}
 fillSources($("source"),session.sourceId,null);
-$("source").onchange=e=>{session.sourceId=e.target.value;session.loadError=null;paint();text("announce",`Source ${session.sourceId}`)};
+$("source").onchange=e=>activateSource(e.target.value);
 $("compareSource").onchange=e=>{session.compareSourceId=e.target.value||null;paint()};
 document.querySelectorAll("[data-journey]").forEach(button=>button.onclick=()=>{session.journey=button.dataset.journey;paint();text("announce",`${session.journey} journey`)});
 document.querySelectorAll("input[name=exportScope]").forEach(input=>input.onchange=()=>{session.exportScope=input.value;paint()});
