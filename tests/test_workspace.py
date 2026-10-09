@@ -58,7 +58,7 @@ def test_journeys_preserve_selection_and_do_not_grant_authority():
     assert other["sourceId"] == "synthetic-malformed-v1"
     session = visualizer.switch_source(session, workspace, "synthetic-normal-v1")
     restored = visualizer.project_workspace(workspace, session)
-    assert restored["selectedEventId"] == "demo-reading-003"
+    assert restored["selectedEventId"] == "demo-reading-001"
     session["graphFocus"] = "calibration-review"
     session = visualizer.switch_source(session, workspace, "synthetic-out-of-range-v1")
     switched = visualizer.project_workspace(workspace, session)

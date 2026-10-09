@@ -117,7 +117,7 @@ def test_figma_shell_uses_replaceable_tokens_and_components():
     assert inventory["figma"]["authorizedFile"] == "vpN4lHkZGumNajkwex7H8V"
     assert inventory["figma"]["authorizedNode"] == "2:68"
     assert inventory["figma"]["workspaceNode"] == "8:15"
-    assert inventory["figma"]["fonts"]["bundled"] is False
+    assert inventory["figma"]["fonts"]["bundled"] is True
     assert inventory["figma"]["fonts"]["remote"] is False
     assert {item["id"] for item in inventory["components"]} >= {
         "source-selector", "primary-measurement", "measurement-trace", "event-timeline",

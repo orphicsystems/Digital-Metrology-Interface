@@ -2,7 +2,15 @@
   "empty": {
     "agentUse": {
       "confidenceAuthorizesAction": false,
-      "reason": "No retained agent request, authorization, budget, or execution trace",
+      "reason": "No retained agent request, checks receipt, permission grant, or execution receipt",
+      "records": {
+        "checksReceiptId": null,
+        "executionReceiptId": null,
+        "permissionGrantId": null,
+        "proposalId": null,
+        "retainedResultId": null,
+        "retainedResultKind": "UNAVAILABLE"
+      },
       "stages": [
         {
           "id": "evidence",
@@ -20,13 +28,18 @@
           "state": "NOT_RECORDED"
         },
         {
-          "id": "execution",
-          "label": "Permitted execution",
+          "id": "authorization",
+          "label": "Permission grant",
           "state": "NOT_AUTHORIZED"
         },
         {
+          "id": "execution",
+          "label": "Execution receipt",
+          "state": "NOT_RECORDED"
+        },
+        {
           "id": "result",
-          "label": "Result and provenance",
+          "label": "Retained result record",
           "state": "UNAVAILABLE"
         }
       ],
@@ -196,7 +209,15 @@
   "interrupted": {
     "agentUse": {
       "confidenceAuthorizesAction": false,
-      "reason": "No retained agent request, authorization, budget, or execution trace",
+      "reason": "No retained agent request, checks receipt, permission grant, or execution receipt",
+      "records": {
+        "checksReceiptId": null,
+        "executionReceiptId": null,
+        "permissionGrantId": null,
+        "proposalId": null,
+        "retainedResultId": "demo-result-mean",
+        "retainedResultKind": "SYNTHETIC_FIXTURE_DECLARATION"
+      },
       "stages": [
         {
           "id": "evidence",
@@ -214,14 +235,19 @@
           "state": "NOT_RECORDED"
         },
         {
-          "id": "execution",
-          "label": "Permitted execution",
+          "id": "authorization",
+          "label": "Permission grant",
           "state": "NOT_AUTHORIZED"
         },
         {
+          "id": "execution",
+          "label": "Execution receipt",
+          "state": "NOT_RECORDED"
+        },
+        {
           "id": "result",
-          "label": "Result and provenance",
-          "state": "RETAINED_ANALYSIS"
+          "label": "Retained result record",
+          "state": "RESULT_RECORD_AVAILABLE"
         }
       ],
       "status": "NOT_RECORDED"
@@ -731,7 +757,15 @@
   "malformed": {
     "agentUse": {
       "confidenceAuthorizesAction": false,
-      "reason": "No retained agent request, authorization, budget, or execution trace",
+      "reason": "No retained agent request, checks receipt, permission grant, or execution receipt",
+      "records": {
+        "checksReceiptId": null,
+        "executionReceiptId": null,
+        "permissionGrantId": null,
+        "proposalId": null,
+        "retainedResultId": null,
+        "retainedResultKind": "UNAVAILABLE"
+      },
       "stages": [
         {
           "id": "evidence",
@@ -749,13 +783,18 @@
           "state": "NOT_RECORDED"
         },
         {
-          "id": "execution",
-          "label": "Permitted execution",
+          "id": "authorization",
+          "label": "Permission grant",
           "state": "NOT_AUTHORIZED"
         },
         {
+          "id": "execution",
+          "label": "Execution receipt",
+          "state": "NOT_RECORDED"
+        },
+        {
           "id": "result",
-          "label": "Result and provenance",
+          "label": "Retained result record",
           "state": "UNAVAILABLE"
         }
       ],
@@ -1035,7 +1074,15 @@
   "normal": {
     "agentUse": {
       "confidenceAuthorizesAction": false,
-      "reason": "No retained agent request, authorization, budget, or execution trace",
+      "reason": "No retained agent request, checks receipt, permission grant, or execution receipt",
+      "records": {
+        "checksReceiptId": null,
+        "executionReceiptId": null,
+        "permissionGrantId": null,
+        "proposalId": null,
+        "retainedResultId": "demo-result-mean",
+        "retainedResultKind": "SYNTHETIC_FIXTURE_DECLARATION"
+      },
       "stages": [
         {
           "id": "evidence",
@@ -1053,14 +1100,19 @@
           "state": "NOT_RECORDED"
         },
         {
-          "id": "execution",
-          "label": "Permitted execution",
+          "id": "authorization",
+          "label": "Permission grant",
           "state": "NOT_AUTHORIZED"
         },
         {
+          "id": "execution",
+          "label": "Execution receipt",
+          "state": "NOT_RECORDED"
+        },
+        {
           "id": "result",
-          "label": "Result and provenance",
-          "state": "RETAINED_ANALYSIS"
+          "label": "Retained result record",
+          "state": "RESULT_RECORD_AVAILABLE"
         }
       ],
       "status": "NOT_RECORDED"
@@ -1512,7 +1564,15 @@
   "out-of-range": {
     "agentUse": {
       "confidenceAuthorizesAction": false,
-      "reason": "No retained agent request, authorization, budget, or execution trace",
+      "reason": "No retained agent request, checks receipt, permission grant, or execution receipt",
+      "records": {
+        "checksReceiptId": null,
+        "executionReceiptId": null,
+        "permissionGrantId": null,
+        "proposalId": null,
+        "retainedResultId": "demo-result-mean",
+        "retainedResultKind": "SYNTHETIC_FIXTURE_DECLARATION"
+      },
       "stages": [
         {
           "id": "evidence",
@@ -1530,14 +1590,19 @@
           "state": "NOT_RECORDED"
         },
         {
-          "id": "execution",
-          "label": "Permitted execution",
+          "id": "authorization",
+          "label": "Permission grant",
           "state": "NOT_AUTHORIZED"
         },
         {
+          "id": "execution",
+          "label": "Execution receipt",
+          "state": "NOT_RECORDED"
+        },
+        {
           "id": "result",
-          "label": "Result and provenance",
-          "state": "RETAINED_ANALYSIS"
+          "label": "Retained result record",
+          "state": "RESULT_RECORD_AVAILABLE"
         }
       ],
       "status": "NOT_RECORDED"
@@ -1974,7 +2039,15 @@
   "recovered": {
     "agentUse": {
       "confidenceAuthorizesAction": false,
-      "reason": "No retained agent request, authorization, budget, or execution trace",
+      "reason": "No retained agent request, checks receipt, permission grant, or execution receipt",
+      "records": {
+        "checksReceiptId": null,
+        "executionReceiptId": null,
+        "permissionGrantId": null,
+        "proposalId": null,
+        "retainedResultId": "demo-result-mean",
+        "retainedResultKind": "SYNTHETIC_FIXTURE_DECLARATION"
+      },
       "stages": [
         {
           "id": "evidence",
@@ -1992,14 +2065,19 @@
           "state": "NOT_RECORDED"
         },
         {
-          "id": "execution",
-          "label": "Permitted execution",
+          "id": "authorization",
+          "label": "Permission grant",
           "state": "NOT_AUTHORIZED"
         },
         {
+          "id": "execution",
+          "label": "Execution receipt",
+          "state": "NOT_RECORDED"
+        },
+        {
           "id": "result",
-          "label": "Result and provenance",
-          "state": "RETAINED_ANALYSIS"
+          "label": "Retained result record",
+          "state": "RESULT_RECORD_AVAILABLE"
         }
       ],
       "status": "NOT_RECORDED"
@@ -2457,7 +2535,15 @@
   "stale": {
     "agentUse": {
       "confidenceAuthorizesAction": false,
-      "reason": "No retained agent request, authorization, budget, or execution trace",
+      "reason": "No retained agent request, checks receipt, permission grant, or execution receipt",
+      "records": {
+        "checksReceiptId": null,
+        "executionReceiptId": null,
+        "permissionGrantId": null,
+        "proposalId": null,
+        "retainedResultId": "demo-result-mean",
+        "retainedResultKind": "SYNTHETIC_FIXTURE_DECLARATION"
+      },
       "stages": [
         {
           "id": "evidence",
@@ -2475,14 +2561,19 @@
           "state": "NOT_RECORDED"
         },
         {
-          "id": "execution",
-          "label": "Permitted execution",
+          "id": "authorization",
+          "label": "Permission grant",
           "state": "NOT_AUTHORIZED"
         },
         {
+          "id": "execution",
+          "label": "Execution receipt",
+          "state": "NOT_RECORDED"
+        },
+        {
           "id": "result",
-          "label": "Result and provenance",
-          "state": "RETAINED_ANALYSIS"
+          "label": "Retained result record",
+          "state": "RESULT_RECORD_AVAILABLE"
         }
       ],
       "status": "NOT_RECORDED"
