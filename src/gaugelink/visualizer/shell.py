@@ -79,9 +79,9 @@ _HTML = r"""<!doctype html>
 :root{--color-canvas:#f3f3f3;--color-surface:#fff;--color-text:#1c1c1c;--color-muted:#555;--color-line:#c8c8c8;--color-accent:#222;--color-warning:#6d5600;--color-danger:#8d1d1d;--color-ok:#1d5a34;--font-body:system-ui,sans-serif;--font-data:ui-monospace,monospace;--space-1:8px;--space-2:16px;--radius:2px}
 @media(prefers-color-scheme:dark){:root{--color-canvas:#161616;--color-surface:#222;--color-text:#f2f2f2;--color-muted:#b5b5b5;--color-line:#444;--color-accent:#ddd;--color-warning:#e6c56a;--color-danger:#ffb4b4;--color-ok:#9ddeb8}}
 *{box-sizing:border-box}body{margin:0;background:var(--color-canvas);color:var(--color-text);font:15px/1.45 var(--font-body)}button,input{font:inherit;color:inherit}main{max-width:1100px;margin:auto;padding:var(--space-2);display:grid;gap:var(--space-2)}
-header,section{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius);padding:var(--space-2)}h1,h2{font-size:1.1rem;margin:0 0 var(--space-1)}p,small{color:var(--color-muted)}
+header,section{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius);padding:var(--space-2);min-width:0}h1,h2{font-size:1.1rem;margin:0 0 var(--space-1)}p,small{color:var(--color-muted)}
 .meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-1)}.meta div,.status{border:1px solid var(--color-line);padding:var(--space-1);overflow-wrap:anywhere}
-.controls{display:flex;gap:var(--space-1);align-items:center}.controls input{flex:1}button{background:var(--color-surface);border:1px solid var(--color-line);padding:6px 10px}
+.controls{display:flex;flex-wrap:wrap;gap:var(--space-1);align-items:center}.controls input{flex:1 1 8rem;min-width:0}button{background:var(--color-surface);border:1px solid var(--color-line);padding:6px 10px}
 svg{width:100%;height:220px;background:var(--color-canvas);border:1px solid var(--color-line)}line,polyline{fill:none;stroke:var(--color-accent)}circle{fill:var(--color-surface);stroke:var(--color-accent)}circle[data-selected="true"]{fill:var(--color-accent)}.point-warning{stroke:var(--color-danger)}
 ol,ul{padding-left:1.2rem}li[data-selected="true"]{outline:1px solid var(--color-accent)}dl{display:grid;grid-template-columns:12rem minmax(0,1fr);gap:6px 12px;margin:0}dt{color:var(--color-muted)}dd{margin:0;font-family:var(--font-data);overflow-wrap:anywhere}
 pre{white-space:pre-wrap;font-family:var(--font-data);background:var(--color-canvas);padding:var(--space-1)}
@@ -108,7 +108,7 @@ function esc(v){return String(v??"Unknown").replace(/[&<>"']/g,c=>({"&":"&amp;",
 function tone(v){v=String(v).toUpperCase();return /FAULT|REJECT|ERROR|INTERRUPT|UNAVAILABLE|NOT_AUTHORIZED|UNLINKED/.test(v)?"danger":/UNKNOWN|NOT_|INCOMPLETE|HELD|EMPTY|RECOVER/.test(v)?"warning":"ok"}
 function kv(rows){return rows.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}
 function paint(){const view=R.projectSelection(m,playback),event=view.selectedEventId?m.events[view.selectedIndex]:null;
- text("mode",`${m.source.label} · replay, not live capture`);text("notes",(m.notes||[]).join(" "));
+ text("mode",`${m.source.label} · replay, not live capture`);text("notes",(m.notes||[]).join(" · "));
  $("metadata").innerHTML=[["Run",m.summary.status],["Events",m.summary.events],["Capture stop",m.summary.termination],["Physical qualification",m.health.physicalQualification]].map(([a,b])=>`<div><small>${esc(a)}</small><br><b data-status="${tone(b)}">${esc(b)}</b></div>`).join("");
  text("traceBasis",m.summary.recordedTimestampBasis);trace(view);pipeline(view);evidence(event);provenance(view,event);diagnostics(view);agent();
  $("scrub").max=Math.max(0,m.events.length-1);$("scrub").value=playback.index;$("play").textContent=playback.playing?"Pause":"Play";}
@@ -135,7 +135,7 @@ let timer=null;function play(){playback=R.togglePlay(playback);clearInterval(tim
 ["prev","play","zoomIn","zoomOut"].forEach(id=>$(id).disabled=!m.events.length);
 $("prev").onclick=()=>choose(playback.index-1);$("play").onclick=play;$("scrub").oninput=e=>choose(+e.target.value);
 $("zoomIn").onclick=()=>{playback=R.zoomPlayback(playback,"in");paint()};$("zoomOut").onclick=()=>{playback=R.zoomPlayback(playback,"out");paint()};
-document.addEventListener("keydown",e=>{if(e.target.closest("button,input,a,select,textarea,circle"))return;if(e.key==="ArrowRight")choose(playback.index+1);else if(e.key==="ArrowLeft")choose(playback.index-1);else if(e.key==="Home")choose(0);else if(e.key==="End")choose(m.events.length-1);else if(e.key===" "){e.preventDefault();play()}});
+document.addEventListener("keydown",e=>{if(e.target instanceof Element && e.target.closest("button,input,a,select,textarea,circle"))return;if(e.key==="ArrowRight")choose(playback.index+1);else if(e.key==="ArrowLeft")choose(playback.index-1);else if(e.key==="Home")choose(0);else if(e.key==="End")choose(m.events.length-1);else if(e.key===" "){e.preventDefault();play()}});
 paint()})();
 </script></body></html>
 """

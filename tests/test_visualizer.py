@@ -103,6 +103,7 @@ def test_checked_in_samples_match_the_deterministic_models():
 def test_neutral_shell_uses_replaceable_tokens_and_components():
     raw = visualizer.render(visualizer.synthetic_model("normal"))
     assert b"--color-canvas" in raw and b"data-component=\"measurement-trace\"" in raw
+    assert b"e.target instanceof Element" in raw
     assert b"data-component=\"diagnostic-timeline\"" in raw and b"data-component=\"agent-use\"" in raw
     assert b"#42d9d2" not in raw and b"radial-gradient" not in raw and b".toFixed(" not in raw
     inventory = visualizer.component_inventory()
