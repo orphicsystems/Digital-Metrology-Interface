@@ -574,6 +574,12 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("finish", "inspect", "report"):
         p = commands.add_parser(name); p.add_argument("directory")
     p = commands.add_parser("restore-raw"); p.add_argument("directory"); p.add_argument("--output", required=True)
+    p = commands.add_parser("visualize", help="Export a local read-only Behind the Wires workspace")
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--run", help="Validated retained Station run")
+    source.add_argument("--demo-scenario", choices=("normal", "malformed", "interrupted", "empty"),
+                        help="Explicit deterministic synthetic demonstration")
+    p.add_argument("--output", required=True)
     args = parser.parse_args(argv)
     try:
         c, study, _, _, _, _, _, _, _, read_bytes = _apis()
@@ -597,6 +603,9 @@ def main(argv: list[str] | None = None) -> int:
                                idle_timeout_s=args.idle_timeout)
         elif args.command == "restore-raw":
             result = restore_raw(args.directory, args.output)
+        elif args.command == "visualize":
+            from .visualizer import export
+            result = export(args.output, directory=args.run, scenario=args.demo_scenario)
         elif args.command == "report":
             result = report(args.directory)
         else:
