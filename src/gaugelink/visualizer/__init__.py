@@ -1,4 +1,4 @@
-"""Read-only visualizer core and replaceable neutral test shell."""
+"""Read-only visualizer core and replaceable Figma instrument shell."""
 
 from .graph import (GRAPH_SCHEMA, build_provenance_graph, default_graph_focus, neighborhood,
                     review_impact, selection_reveal, validate_graph)
@@ -7,12 +7,12 @@ from .replay import advance, initial_playback, project_selection, select, toggle
 from .shell import COMPONENTS, TOKENS, component_inventory, export, render, render_workspace
 from .spectral import MEANING as SPECTRAL_MEANING
 from .spectral import diagnose, experiment_report, fixture_report
-from .workspace import (COMPARE_SCHEMA, EXPORT_SCHEMA, JOURNEYS, WORKSPACE_SCHEMA,
+from .workspace import (COMPARE_SCHEMA, EXPORT_SCHEMA, FIGMA_SHELL, JOURNEYS, WORKSPACE_SCHEMA,
                         build_workspace, compare_sources, evidence_export,
                         indicated_applicability, initial_session, project_workspace,
                         switch_journey, switch_source, synthetic_workspace)
 
-__all__ = ["COMPARE_SCHEMA", "COMPONENTS", "EXPORT_SCHEMA", "GRAPH_SCHEMA", "JOURNEYS",
+__all__ = ["COMPARE_SCHEMA", "COMPONENTS", "EXPORT_SCHEMA", "FIGMA_SHELL", "GRAPH_SCHEMA", "JOURNEYS",
            "SCHEMA", "SCENARIOS", "SPECTRAL_MEANING", "TOKENS", "WORKSPACE_SCHEMA",
            "advance", "build_provenance_graph", "build_workspace", "compare_sources",
            "default_graph_focus",

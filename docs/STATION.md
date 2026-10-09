@@ -40,11 +40,11 @@ self-contained output links retained host-receipt timing, original byte chunks,
 decoded readings and completed analysis only where those links can be established;
 ambiguous byte-to-reading spans are explicitly marked unresolved. It is a local
 inspection projection, not another evidence store or electrical/wire simulation.
-The current page is a neutral functional workspace. Its data, replay, selection,
-journeys, and component contracts are independent of the later visual design; see
+The current page is a Figma instrument workspace. Its data, replay, selection,
+journeys, and component contracts stay independent of presentation; see
 [the visualizer foundation](VISUALIZER_FOUNDATION.md) and
-[the design handoff](VISUALIZER_DESIGN_HANDOFF.md). Figma frames are not
-established and are not required to finish these journeys. The inspect view
+[the design handoff](VISUALIZER_DESIGN_HANDOFF.md). The authorized frames are
+`2:68` and `8:15` in file `vpN4lHkZGumNajkwex7H8V`. The inspect view
 projects the retained dependency graph from events, the correction profile,
 unbound covariance, analysis links, the arithmetic audit, and declared claims.
 Selecting a reading highlights that neighborhood. Asking what a correction-profile

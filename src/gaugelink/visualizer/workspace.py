@@ -18,6 +18,13 @@ EXPORT_SCHEMA = "gaugelink.visualizer-export.v1"
 JOURNEYS = ("inspect", "compare", "diagnose", "export")
 EXPORT_SCOPES = ("selected-event", "current-source")
 LIVE_UNSUPPORTED = "LIVE · unsupported in this inspection shell"
+FIGMA_SHELL = {
+    "status": "ESTABLISHED",
+    "authorizedFile": "vpN4lHkZGumNajkwex7H8V",
+    "authorizedNode": "2:68",
+    "workspaceNode": "8:15",
+    "designVersion": "instrument-console-v1",
+}
 
 JOURNEY_GOALS = {
     "inspect": "Open a source, read separated health fields, inspect a reading, and trace its retained dependency neighborhood",
@@ -359,12 +366,7 @@ def build_workspace(models: list[dict[str, Any]], *, selected_id: str | None = N
         "selectedSourceId": selected,
         "liveSupported": False,
         "acquisitionAvailable": False,
-        "figma": {
-            "status": "NOT_ESTABLISHED",
-            "authorizedFile": None,
-            "authorizedNode": None,
-            "designVersion": None,
-        },
+        "figma": dict(FIGMA_SHELL),
     }
     return validate_workspace(workspace)
 
@@ -390,6 +392,6 @@ def validate_workspace(workspace: dict[str, Any]) -> dict[str, Any]:
         if row.get("substituted") is not False:
             raise ValueError("Failed workspace sources cannot substitute another model")
     figma = workspace.get("figma") or {}
-    if figma.get("status") != "NOT_ESTABLISHED":
-        raise ValueError("Do not claim an authorized Figma frame that has not been established")
+    if any(figma.get(key) != value for key, value in FIGMA_SHELL.items()):
+        raise ValueError("Workspace Figma binding must match the authorized instrument console")
     return workspace

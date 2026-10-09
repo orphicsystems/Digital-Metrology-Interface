@@ -101,16 +101,20 @@ def test_checked_in_samples_match_the_deterministic_models():
     assert all(samples[name] == visualizer.synthetic_model(name) for name in visualizer.SCENARIOS)
 
 
-def test_neutral_shell_uses_replaceable_tokens_and_components():
+def test_figma_shell_uses_replaceable_tokens_and_components():
     raw = visualizer.render(visualizer.synthetic_model("normal"))
     assert b"--color-canvas" in raw and b"data-component=\"measurement-trace\"" in raw
     assert b"e.target instanceof Element" in raw
     assert b"data-component=\"diagnostic-timeline\"" in raw and b"data-component=\"agent-use\"" in raw
     assert b"#42d9d2" not in raw and b"radial-gradient" not in raw and b".toFixed(" not in raw
+    assert b"--color-canvas:#e6ece3" in raw and b"data-shell=\"figma-instrument\"" in raw
     inventory = visualizer.component_inventory()
-    assert inventory["shell"] == "neutral-test" and "color-accent" in inventory["tokens"]
-    assert inventory["figma"]["status"] == "NOT_ESTABLISHED"
-    assert inventory["figma"]["authorizedFile"] is None
+    assert inventory["shell"] == "figma-instrument" and "color-accent" in inventory["tokens"]
+    assert inventory["figma"]["status"] == "ESTABLISHED"
+    assert inventory["figma"]["authorizedFile"] == "vpN4lHkZGumNajkwex7H8V"
+    assert inventory["figma"]["authorizedNode"] == "2:68"
+    assert inventory["figma"]["workspaceNode"] == "8:15"
+    assert inventory["figma"]["fonts"]["bundled"] is False
     assert {item["id"] for item in inventory["components"]} >= {
         "source-selector", "primary-measurement", "measurement-trace", "event-timeline",
         "processing-map", "dependency-graph", "evidence-inspector", "correction-profile", "provenance",

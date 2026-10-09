@@ -9,7 +9,7 @@ import sys
 import pytest
 
 from gaugelink import visualizer
-from gaugelink.visualizer.workspace import failed_entry
+from gaugelink.visualizer.workspace import failed_entry, validate_workspace
 
 
 def test_stale_source_opens_on_calibration_review():
@@ -21,12 +21,22 @@ def test_stale_source_opens_on_calibration_review():
     assert view["reviewImpact"]["reviewRequired"] is True
 
 
+def test_workspace_rejects_forged_figma_binding():
+    workspace = visualizer.synthetic_workspace()
+    workspace["figma"] = {**workspace["figma"], "authorizedFile": "not-the-console"}
+    with pytest.raises(ValueError, match="authorized instrument console"):
+        validate_workspace(workspace)
+
+
 def test_workspace_catalog_covers_required_states():
     workspace = visualizer.synthetic_workspace()
     assert workspace["schema"] == visualizer.WORKSPACE_SCHEMA
     assert workspace["liveSupported"] is False
     assert workspace["acquisitionAvailable"] is False
-    assert workspace["figma"]["status"] == "NOT_ESTABLISHED"
+    assert workspace["figma"]["status"] == "ESTABLISHED"
+    assert workspace["figma"]["authorizedFile"] == "vpN4lHkZGumNajkwex7H8V"
+    assert workspace["figma"]["authorizedNode"] == "2:68"
+    assert workspace["figma"]["workspaceNode"] == "8:15"
     titles = {row["title"] for row in workspace["catalog"]}
     assert titles == set(visualizer.SCENARIOS)
     assert all(row["live"] is False and row["substituted"] is False for row in workspace["catalog"])
@@ -144,7 +154,9 @@ def test_workspace_page_keeps_acquisition_held_and_exports_from_cli(tmp_path):
     assert b"Highlight review if correction changes" in raw
     assert b"Acquisition hold" in raw
     assert b"does not compute accuracy" in raw
-    assert b"https://" not in raw
+    assert b"data-shell=\"figma-instrument\"" in raw
+    remote = {match.decode() for match in __import__("re").findall(br"https://[A-Za-z0-9.-]+", raw)}
+    assert remote <= {"https://fonts.googleapis.com", "https://fonts.gstatic.com"}
 
 
 def test_python_and_js_compare_and_export_contracts():

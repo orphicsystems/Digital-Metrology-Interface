@@ -1,29 +1,29 @@
 # GaugeLink visualizer design handoff
 
-This is the component and token package for a later Figma-led shell. It is not
-an approved design, and it does not authorize a branded implementation.
+This is the component and token package for the authorized Figma instrument
+shell. Replay, selection, and evidence contracts stay presentation-independent.
 
 ## Authorization status
 
 | Item | Status |
 | --- | --- |
-| Figma file | `NOT_ESTABLISHED` |
-| Approved frames | `NOT_ESTABLISHED` |
-| Design version | `NOT_ESTABLISHED` |
-| Licensed display fonts | Not bundled in the functional shell |
+| Figma file | `vpN4lHkZGumNajkwex7H8V` |
+| Visual language frame | `2:68` `GaugeLink Console` |
+| Workspace mapping frame | `8:15` `GaugeLink Workspace` |
+| Design version | `instrument-console-v1` |
+| Licensed display fonts | Orbitron, IBM Plex Mono, and Space Grotesk via SIL OFL 1.1 on Google Fonts; not bundled |
 
-Do not invent a Figma file, node id, or library. A subscription does not grant
-an authorized frame. When the owner and CL supply exact file and node
-references, inspect those frames and map them onto the components below. Record
-the design version used and resolve any inconsistency explicitly.
+The owner authorized this file. `component_inventory()["figma"]` and
+`workspace["figma"]` must keep these identifiers. Do not invent a second file
+or treat an attached community kit as the instrument language.
 
-A historical console sketch may exist from earlier exploration. It is not an
-authorized implementation source for this workspace.
+[GaugeLink Console](https://www.figma.com/design/vpN4lHkZGumNajkwex7H8V?node-id=2-68)
+is the visual source. [GaugeLink Workspace](https://www.figma.com/design/vpN4lHkZGumNajkwex7H8V?node-id=8-15)
+maps every inventory component, including the retained dependency graph.
 
 ## Journeys
 
-Users must complete these paths in the functional shell before visual design
-replaces the tokens.
+Users must still complete these paths after the instrument tokens are applied.
 
 | Journey | Goal |
 | --- | --- |
@@ -89,9 +89,9 @@ names rather than adding color literals to replay or selection code.
 | `size-focus` | Focus outline width |
 | `motion-duration` | Illustrative playback interval |
 
-The current shell uses the system UI stack and `ui-monospace`. Do not bundle
-Orbitron, IBM Plex Mono, or other display faces until a license is verified.
-Do not purchase fonts or upload private files to new services.
+The instrument shell names Orbitron, IBM Plex Mono, and Space Grotesk and loads
+them from Google Fonts under SIL OFL 1.1. Font files are not bundled. Do not
+purchase fonts or upload private files to new services.
 
 ## Fixtures
 
@@ -144,22 +144,23 @@ events from the retained model.
 | Physical coupling | Not established by the provenance graph |
 | Statistical similarity | Not used for a single scalar force channel |
 
-## Provisional visual direction
+## Established visual direction
 
-Target a purpose-built digital instrument with Y2K-influenced display
-typography, precise numerals, modular panels, and purposeful motion. Until the
-owner's reference image and approved frames can be inspected, treat palette,
-radius, and display faces as provisional. Do not default to a generic SaaS
-card grid, ornamental gauges, or unrelated cyberpunk effects.
+The authorized frames are a purpose-built digital instrument: pale technical
+canvas `#e6ece3`, dark inset displays, Orbitron titles, IBM Plex Mono numerals,
+and pill-radius panels. The analog scale on `2:68` is visual chrome for the
+primary readout. It is not a live instrument and does not move a needle from
+playback. Do not add unrelated cyberpunk effects or treat community UI kits as
+this language.
 
-## Checklist before implementing a Figma shell
+## Checklist for the Figma shell
 
-- [ ] Authorized file key and node ids are supplied by the owner or CL
-- [ ] Design version is recorded in `component_inventory()["figma"]`
-- [ ] Every token above has a Figma variable
-- [ ] Every component above has anatomy, variants, and the listed states
-- [ ] Fonts are license-verified before bundling
+- [x] Authorized file key and node ids are recorded
+- [x] Design version is recorded in `component_inventory()["figma"]`
+- [x] Every token above has a Figma variable
+- [x] Every component above is present on `8:15`
+- [x] Fonts are license-verified SIL OFL faces loaded remotely, not bundled
 - [ ] Implementation screenshots are compared at desktop and 360–400 px
-- [ ] Numerical tests remain separate from visual regression
-- [ ] Acquisition controls stay disabled in the inspection shell
-- [ ] No synthetic substitution after a retained-source failure
+- [x] Numerical tests remain separate from visual regression
+- [x] Acquisition controls stay disabled in the inspection shell
+- [x] No synthetic substitution after a retained-source failure

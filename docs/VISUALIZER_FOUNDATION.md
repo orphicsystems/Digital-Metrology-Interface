@@ -1,9 +1,10 @@
 # GaugeLink visualizer foundation
 
 This is the presentation-independent core for the GaugeLink–NCP visualizer.
-The exported page is a neutral functional workspace, not the final branded
-interface. Figma access and approved frames are not established. Do not treat
-any earlier console sketch as an implementation source.
+The exported page is a Figma-mapped instrument workspace. Replay, selection,
+and evidence stay presentation-independent. The authorized frames are
+`2:68` (visual language) and `8:15` (component mapping) in
+`vpN4lHkZGumNajkwex7H8V`.
 
 The design package, token map, glossary, and remaining Figma checklist live in
 [the design handoff](VISUALIZER_DESIGN_HANDOFF.md).
@@ -36,7 +37,7 @@ do not acquire, reconnect, transmit, or authorize anything.
 | `gaugelink.visualizer.workspace` | Catalog, journeys, compare, export, and source switching |
 | `gaugelink.visualizer.replay` | Illustrative playback index, zoom window, and synchronized selection |
 | `gaugelink/visualizer/replay.js` | The same playback, compare, export, and graph-selection contract for the browser |
-| `gaugelink.visualizer.shell` | Neutral HTML test shell and replaceable tokens |
+| `gaugelink.visualizer.shell` | Figma instrument HTML shell and replaceable tokens |
 
 The shell reads a validated workspace. It does not calculate means, uncertainty,
 calibration, or electrical behavior. Display precision is never copied into
@@ -79,14 +80,14 @@ against those fixtures plus a withheld synthetic multi-channel experiment.
 
 ## Design tokens
 
-The test shell uses only these semantic tokens: `color-canvas`, `color-surface`,
+The instrument shell uses only these semantic tokens: `color-canvas`, `color-surface`,
 `color-inset`, `color-text`, `color-muted`, `color-line`, `color-accent`,
 `color-warning`, `color-danger`, `color-ok`, `color-focus`, `font-body`,
 `font-title`, `font-data`, `space-1`, `space-2`, `space-3`, `radius`,
 `size-focus`, and `motion-duration`. Status text remains present when color is
-removed. The later Figma theme should assign these tokens rather than adding
-color literals to the replay or selection code. The functional shell keeps the
-system font stack until a licensed display face is approved.
+removed. Figma variables in `vpN4lHkZGumNajkwex7H8V` are assigned to these
+names. Replay and selection code still contain no color literals. Display faces
+are SIL OFL fonts loaded from Google Fonts, with system fallbacks.
 
 ## Agent-context gap
 

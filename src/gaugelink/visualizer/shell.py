@@ -1,4 +1,4 @@
-"""Neutral test shell. Styling is token-driven and replaceable by a later design."""
+"""Figma instrument shell. Styling is token-driven and mapped to authorized frames."""
 from __future__ import annotations
 
 import html
@@ -10,8 +10,8 @@ from typing import Any
 
 from ..cli import write_new
 from .model import retained_model, synthetic_model, validate_model
-from .workspace import (WORKSPACE_SCHEMA, build_workspace, synthetic_workspace,
-                        validate_workspace)
+from .workspace import (FIGMA_SHELL, WORKSPACE_SCHEMA, build_workspace,
+                        synthetic_workspace, validate_workspace)
 
 COMPONENTS = (
     {"id": "source-selector", "reads": ["catalog", "source"], "writes": ["sourceId"],
@@ -87,9 +87,9 @@ TOKEN_ROLES = {
     "color-danger": "Fault, refuse, or unavailable status text",
     "color-ok": "Accepted or available status text",
     "color-focus": "Visible keyboard focus",
-    "font-body": "UI copy; system stack until a licensed face is approved",
-    "font-title": "Headings; system stack in this shell",
-    "font-data": "Numerals, identifiers, and bytes",
+    "font-body": "UI copy; Space Grotesk via SIL OFL, then the system stack",
+    "font-title": "Headings; Orbitron via SIL OFL, then the system stack",
+    "font-data": "Numerals, identifiers, and bytes; IBM Plex Mono via SIL OFL",
     "space-1": "Tight padding",
     "space-2": "Panel padding",
     "space-3": "Section gap",
@@ -117,14 +117,23 @@ GLOSSARY = {
 
 def component_inventory() -> dict[str, Any]:
     return {
-        "shell": "neutral-test",
+        "shell": "figma-instrument",
         "theme": "replaceable",
         "figma": {
-            "status": "NOT_ESTABLISHED",
-            "authorizedFile": None,
-            "authorizedNode": None,
-            "designVersion": None,
-            "note": "Do not invent or implement a branded Figma shell until authorized frames are supplied",
+            **dict(FIGMA_SHELL),
+            "url": ("https://www.figma.com/design/"
+                    f"{FIGMA_SHELL['authorizedFile']}?node-id="
+                    f"{FIGMA_SHELL['authorizedNode'].replace(':', '-')}"),
+            "workspaceUrl": ("https://www.figma.com/design/"
+                             f"{FIGMA_SHELL['authorizedFile']}?node-id="
+                             f"{FIGMA_SHELL['workspaceNode'].replace(':', '-')}"),
+            "fonts": {
+                "source": "Google Fonts",
+                "license": "SIL Open Font License 1.1",
+                "bundled": False,
+                "faces": ["Orbitron", "IBM Plex Mono", "Space Grotesk"],
+            },
+            "note": "Visual language from GaugeLink Console; inventory mapping from GaugeLink Workspace",
         },
         "components": list(COMPONENTS),
         "tokens": list(TOKENS),
@@ -140,10 +149,10 @@ def component_inventory() -> dict[str, Any]:
             "traceMinHeightPx": 180,
         },
         "aesthetic": {
-            "status": "PROVISIONAL",
-            "direction": "Purpose-built digital instrument with Y2K display typography once frames are approved",
-            "forbiddenNow": ["generic SaaS card grid", "ornamental gauges", "unrelated cyberpunk effects",
-                             "unlicensed bundled fonts"],
+            "status": "ESTABLISHED",
+            "direction": "Purpose-built digital instrument with Y2K display typography",
+            "forbiddenNow": ["generic SaaS card grid", "unrelated cyberpunk effects",
+                             "bundled font files", "live-looking ornamental needles"],
         },
     }
 
@@ -154,13 +163,13 @@ def _json_for_script(value: dict[str, Any]) -> str:
 
 
 def render(model: dict[str, Any]) -> bytes:
-    """Render one self-contained neutral page from a validated view model."""
+    """Render one self-contained instrument page from a validated view model."""
     validate_model(model)
     return render_workspace(build_workspace([model], selected_id=model["source"]["runId"]))
 
 
 def render_workspace(workspace: dict[str, Any]) -> bytes:
-    """Render the instrument workspace. Styling stays replaceable."""
+    """Render the instrument workspace using the authorized Figma tokens."""
     validate_workspace(workspace)
     replay = files("gaugelink.visualizer").joinpath("replay.js").read_text(encoding="utf-8")
     selected = workspace["models"].get(workspace["selectedSourceId"])
@@ -212,43 +221,62 @@ _HTML = r"""<!doctype html>
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark"><title>__TITLE__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Orbitron:wght@500;700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--color-canvas:#f3f3f3;--color-surface:#fff;--color-inset:#ececec;--color-text:#1c1c1c;--color-muted:#555;--color-line:#c8c8c8;--color-accent:#222;--color-warning:#6d5600;--color-danger:#8d1d1d;--color-ok:#1d5a34;--color-focus:#0b57d0;--font-body:system-ui,sans-serif;--font-title:system-ui,sans-serif;--font-data:ui-monospace,monospace;--space-1:8px;--space-2:16px;--space-3:24px;--radius:2px;--size-focus:3px;--motion-duration:650ms}
-@media(prefers-color-scheme:dark){:root{--color-canvas:#161616;--color-surface:#222;--color-inset:#111;--color-text:#f2f2f2;--color-muted:#b5b5b5;--color-line:#444;--color-accent:#ddd;--color-warning:#e6c56a;--color-danger:#ffb4b4;--color-ok:#9ddeb8;--color-focus:#8ab4ff}}
+:root{--color-canvas:#e6ece3;--color-surface:#f4f7f1;--color-inset:#1b1e1c;--color-text:#1a1d1b;--color-muted:#6b736c;--color-line:#2a2e2b;--color-accent:#1a1d1b;--color-warning:#8a6a12;--color-danger:#8d2a22;--color-ok:#24573a;--color-focus:#0b57d0;--font-body:"Space Grotesk",system-ui,sans-serif;--font-title:"Orbitron",system-ui,sans-serif;--font-data:"IBM Plex Mono",ui-monospace,monospace;--space-1:10px;--space-2:22px;--space-3:18px;--radius:28px;--size-focus:3px;--motion-duration:650ms;--stroke:1.5px;--radius-pill:999px;--radius-inset:22px;--radius-stage:16px}
+@media(prefers-color-scheme:dark){:root{--color-canvas:#121412;--color-surface:#1b1e1c;--color-inset:#0d0f0e;--color-text:#f2f5f0;--color-muted:#9aa39b;--color-line:#d8ece4;--color-accent:#f2f5f0;--color-warning:#e6c56a;--color-danger:#ffb4b4;--color-ok:#9ddeb8;--color-focus:#8ab4ff}}
 *{box-sizing:border-box}body{margin:0;background:var(--color-canvas);color:var(--color-text);font:15px/1.45 var(--font-body)}
-button,input,select{font:inherit;color:inherit}main{max-width:1100px;margin:auto;padding:var(--space-2);display:grid;gap:var(--space-2)}
-header,section,nav{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius);padding:var(--space-2);min-width:0}
-h1{font:700 1.35rem/1.2 var(--font-title);margin:0 0 var(--space-1)}h2{font:600 1.05rem/1.3 var(--font-title);margin:0 0 var(--space-1)}
+button,input,select{font:inherit;color:inherit}main{max-width:1440px;margin:auto;padding:28px 36px;display:grid;gap:var(--space-3)}
+header,section,nav{background:var(--color-surface);border:var(--stroke) solid var(--color-line);border-radius:var(--radius);padding:var(--space-2);min-width:0}
+header{display:grid;grid-template-columns:minmax(0,1fr) minmax(16rem,26rem);gap:var(--space-2);align-items:start}
+.brand{grid-column:1;margin:0;font:700 11px/1 var(--font-title);letter-spacing:.28em;text-transform:uppercase;color:var(--color-muted)}
+h1{grid-column:1;font:700 clamp(1.8rem,5vw,2.6rem)/1 var(--font-title);letter-spacing:.08em;text-transform:uppercase;margin:0}
+#mode{grid-column:1;margin:0}
+#notes{grid-column:2;grid-row:1/span 3;margin:0;background:var(--color-inset);color:#d7ddd3;border-radius:var(--radius-inset);padding:18px 22px;min-height:7.5rem;font:13px/1.45 var(--font-data)}
+.toolbar,nav,.health,.meta,#journeyGoal{grid-column:1/-1}
+h2{font:700 15px/1.3 var(--font-title);letter-spacing:.12em;text-transform:uppercase;margin:0 0 var(--space-1)}
 p,small{color:var(--color-muted)}.meta,.health{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-1)}
-.meta div,.health div,.status{border:1px solid var(--color-line);padding:var(--space-1);overflow-wrap:anywhere}
+.meta div,.health div,.status{border:var(--stroke) solid var(--color-line);border-radius:var(--radius-pill);padding:12px 16px;overflow-wrap:anywhere}
+.health div small,.meta div small{letter-spacing:.08em;text-transform:uppercase}
 .controls,.journeys,.toolbar{display:flex;flex-wrap:wrap;gap:var(--space-1);align-items:center}
 .controls input,.toolbar select{flex:1 1 8rem;min-width:0}
-button,select{background:var(--color-surface);border:1px solid var(--color-line);padding:6px 10px;border-radius:var(--radius)}
-button[aria-current="page"],.journeys button[aria-current="page"]{outline:2px solid var(--color-accent);outline-offset:1px}
+button,select{background:transparent;border:var(--stroke) solid var(--color-line);padding:8px 14px;border-radius:var(--radius-pill);font:700 11px/1 var(--font-title);letter-spacing:.12em;text-transform:uppercase}
+button[aria-current="page"],.journeys button[aria-current="page"],button[aria-current="true"]{background:var(--color-text);color:var(--color-surface);outline:none}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,circle:focus-visible{outline:var(--size-focus) solid var(--color-focus);outline-offset:2px}
-svg{width:100%;height:220px;background:var(--color-canvas);border:1px solid var(--color-line)}
-line,polyline{fill:none;stroke:var(--color-accent)}circle{fill:var(--color-surface);stroke:var(--color-accent)}
+svg{width:100%;height:220px;background:var(--color-canvas);border:var(--stroke) solid var(--color-line);border-radius:var(--radius-inset)}
+line,polyline{fill:none;stroke:var(--color-accent)}circle{fill:var(--color-surface);stroke:var(--color-accent);stroke-width:1.5}
 circle[data-selected="true"]{fill:var(--color-accent)}.point-warning{stroke:var(--color-danger)}
-ol,ul{padding-left:1.2rem}li[data-selected="true"]{outline:1px solid var(--color-accent)}
-dl{display:grid;grid-template-columns:12rem minmax(0,1fr);gap:6px 12px;margin:0}dt{color:var(--color-muted)}
+ol,ul{padding-left:0;list-style:none}#timeline,#diagnostics,#graphNodes,#reviewImpact,#agentStages,#graphEdges{display:grid;gap:8px}
+#timeline li button,#diagnostics li button{width:100%;text-align:left;font:13px/1.4 var(--font-data);letter-spacing:0;text-transform:none}
+li[data-selected="true"]{outline:var(--stroke) solid var(--color-accent);border-radius:var(--radius-pill)}
+#stages{display:flex;flex-wrap:wrap;gap:8px}
+#stages li{flex:1 1 6.5rem;border:var(--stroke) solid var(--color-line);border-radius:var(--radius-stage);padding:10px;text-align:center}
+#stages li[data-selected="true"]{background:var(--color-text);color:var(--color-surface);outline:none}
+#stages li[data-selected="true"] small{color:var(--color-surface)}
+#graphNodes{display:flex;flex-wrap:wrap}
+#graphNodes li{flex:1 1 9rem;border:var(--stroke) solid var(--color-line);border-radius:var(--radius-stage);padding:10px 12px}
+#graphNodes li[data-selected="true"]{background:var(--color-text);color:var(--color-surface);outline:none}
+dl{display:grid;grid-template-columns:12rem minmax(0,1fr);gap:6px 12px;margin:0}dt{color:var(--color-muted);font-family:var(--font-data)}
 dd{margin:0;font-family:var(--font-data);overflow-wrap:anywhere}
-pre{white-space:pre-wrap;font-family:var(--font-data);background:var(--color-canvas);padding:var(--space-1)}
-table{width:100%;border-collapse:collapse;font-family:var(--font-data)}th,td{border:1px solid var(--color-line);padding:var(--space-1);text-align:left;overflow-wrap:anywhere}
-.primary{font-family:var(--font-data);font-size:2.4rem;line-height:1;margin:0}
-.hold{border-style:dashed;background:var(--color-inset)}
-.hold button{opacity:.55;cursor:not-allowed}
+pre{white-space:pre-wrap;font-family:var(--font-data);background:var(--color-inset);color:#d8ece4;padding:16px 18px;border-radius:var(--radius-inset)}
+table{width:100%;border-collapse:collapse;font-family:var(--font-data)}th,td{border:var(--stroke) solid var(--color-line);padding:var(--space-1);text-align:left;overflow-wrap:anywhere}
+.primary{font-family:var(--font-data);font-size:clamp(2.6rem,8vw,6rem);font-weight:500;letter-spacing:-.04em;line-height:.9;margin:8px 0;color:var(--color-text)}
+.hold{border-style:dashed;background:var(--color-inset);color:#d7ddd3}
+.hold h2,.hold p{color:#d7ddd3}.hold button{opacity:.55;cursor:not-allowed;color:#f2f5f0;border-color:#f2f5f0}
 .skip{position:absolute;left:-999px}.skip:focus{left:var(--space-2);top:var(--space-2);background:var(--color-surface);padding:var(--space-1);z-index:2}
 [data-status="warning"]{color:var(--color-warning)}[data-status="danger"]{color:var(--color-danger)}[data-status="ok"]{color:var(--color-ok)}
 [hidden]{display:none!important}
-@media(max-width:700px){.meta,.health,dl{grid-template-columns:1fr}h1{font-size:1.3rem}.primary{font-size:1.8rem}svg{height:180px}}
+@media(max-width:700px){main{padding:var(--space-2)}header,.meta,.health,dl{grid-template-columns:1fr}#notes{grid-row:auto;min-height:0}h1{font-size:1.6rem}.primary{font-size:2.2rem}svg{height:180px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
-<body>
+<body data-shell="figma-instrument">
 <a class="skip" href="#primary">Skip to reading</a>
 <p id="boot" role="status">Loading projection…</p>
 <main id="app" hidden>
 <header data-component="run-metadata">
-<p>GaugeLink / NCP · neutral test shell</p>
+<p class="brand">GaugeLink / NCP · instrument console</p>
 <h1>GaugeLink</h1>
 <p id="mode"></p>
 <p id="notes"></p>
