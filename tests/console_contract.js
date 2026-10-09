@@ -33,4 +33,14 @@ const catalog = Object.keys(samples).map(title => ({id: "synthetic-" + title + "
 const demo = R.faultDemoSource({catalog}, "synthetic-normal-v1");
 if (!demo.available || demo.sourceId !== "synthetic-malformed-v1")
   throw new Error("fault demo must select the malformed fixture");
+const emptyPlay = R.advancePlayback(R.initialPlayback(0, 240));
+if (emptyPlay.playing !== false) throw new Error("empty replay must not keep playing");
+const last = R.advancePlayback(Object.assign(R.selectPlayback(R.initialPlayback(4, 240), 3), {playing: true}));
+if (last.playing !== false || last.index !== 3) throw new Error("replay must stop on the last event");
+const stale = samples.stale;
+if (R.indicatedApplicability(stale, stale.events[0]).status !== "REFUSED")
+  throw new Error("stale calibration must stay refused");
+const agent = R.statusPills(samples.normal).find(row => row.id === "agent");
+if (!agent || agent.code !== "NA" || agent.value !== "NOT_AUTHORIZED")
+  throw new Error("agent grant must stay NA / NOT_AUTHORIZED");
 console.log("console contract: PASS");
