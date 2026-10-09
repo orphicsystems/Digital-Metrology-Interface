@@ -1,0 +1,49 @@
+{
+  "schema": "gaugelink.paired-profile-checks.v1",
+  "date": "2026-10-09",
+  "gauge_source_parent": "6195341",
+  "local_platform": {
+    "os": "linux",
+    "python": "3.12.3"
+  },
+  "core_and_compatibility_suite": {
+    "passed": 133,
+    "skipped": 15,
+    "passing_subtests": 19,
+    "ncp_free": true
+  },
+  "archived_ncp_main_compatibility": {
+    "drive_file_id": "1Pze7MmZzRDmEF4Dm4nmCKNFfxzgQ6t0b",
+    "name": "Notations-Control-Protocol-main.zip",
+    "modified_at": "2026-10-08T23:51:28.436Z",
+    "bytes": 26555608,
+    "sha256": "70ece22856faf8cc8aa6bb03e8102e945adce9e47d0a93d417d581ddefbbeead",
+    "installed_package_version": "0.1.0",
+    "ciw_data_sources_present": false,
+    "test_net_bridge": {
+      "passed": 6,
+      "skipped": 2,
+      "failed": 0,
+      "expected_missing_data_sources_refusal_passed": true
+    },
+    "paired_profile_probe": {
+      "expected_result": "FAIL",
+      "observed_result": "FAIL",
+      "reason": "Paired GaugeLink/NCP profile requires ciw.data_sources"
+    }
+  },
+  "exact_paired_candidate": {
+    "ncp_reference": "d242abd94f55dc415f1919a22dcddca337fa9485",
+    "pull_request": 224,
+    "executed_in_this_check": false,
+    "blocker": "Current run credentials cannot read the private NCP repository and no exact-pair wheel was available in the provided archive.",
+    "acceptance": "Requires ciw.data_sources plus validated byte-preserving recovery of the canonical GaugeLink evidence payload."
+  },
+  "hosted_ci": {
+    "executed": false,
+    "runner_id": 0,
+    "billable_runtime_ms": 0,
+    "github_annotation": "The job was not started because an Actions budget is preventing further use."
+  },
+  "physical_qualification": "not_performed"
+}

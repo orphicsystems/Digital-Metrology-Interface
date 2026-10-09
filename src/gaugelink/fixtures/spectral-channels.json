@@ -1,0 +1,52 @@
+{
+  "schema": "gaugelink.spectral-channels.v1",
+  "relationKind": "statistical_similarity",
+  "physicalCoupling": "NOT_ESTABLISHED",
+  "provenance": "NOT_THIS_EXPERIMENT",
+  "calibration": "NOT_ESTABLISHED",
+  "faultIdentification": "NOT_ESTABLISHED",
+  "threshold": 0.8,
+  "note": "Synthetic multi-channel series only. The correlation threshold is a fixture choice, not a calibrated limit. This experiment does not bind a force-channel provenance graph and does not identify physical coupling, calibration error, or a fault.",
+  "runs": {
+    "train-coherent": {
+      "role": "train",
+      "expectedComponents": 1,
+      "channels": ["ch0", "ch1", "ch2"],
+      "series": {
+        "ch0": [0.0, 1.0, 2.0, 3.0, 4.0, 5.0],
+        "ch1": [0.0, 2.0, 4.0, 6.0, 8.0, 10.0],
+        "ch2": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+      }
+    },
+    "withheld-coherent": {
+      "role": "withheld",
+      "expectedComponents": 1,
+      "channels": ["ch0", "ch1", "ch2"],
+      "series": {
+        "ch0": [5.0, 4.0, 3.0, 2.0, 1.0, 0.0],
+        "ch1": [10.0, 8.0, 6.0, 4.0, 2.0, 0.0],
+        "ch2": [6.0, 5.0, 4.0, 3.0, 2.0, 1.0]
+      }
+    },
+    "train-two-groups": {
+      "role": "train",
+      "expectedComponents": 2,
+      "channels": ["ch0", "ch1", "ch2"],
+      "series": {
+        "ch0": [0.0, 1.0, 2.0, 3.0, 4.0, 5.0],
+        "ch1": [0.5, 1.5, 2.5, 3.5, 4.5, 5.5],
+        "ch2": [1.0, -1.0, 1.0, -1.0, 1.0, -1.0]
+      }
+    },
+    "withheld-two-groups": {
+      "role": "withheld",
+      "expectedComponents": 2,
+      "channels": ["ch0", "ch1", "ch2"],
+      "series": {
+        "ch0": [2.0, 3.0, 4.0, 5.0, 6.0, 7.0],
+        "ch1": [2.2, 3.2, 4.2, 5.2, 6.2, 7.2],
+        "ch2": [-1.0, 1.0, -1.0, 1.0, -1.0, 1.0]
+      }
+    }
+  }
+}

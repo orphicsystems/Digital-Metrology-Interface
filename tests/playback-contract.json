@@ -1,0 +1,11 @@
+{
+  "eventCount": 100,
+  "visibleLimit": 240,
+  "steps": [
+    {"operation": "initial", "index": 0, "playing": false, "windowSize": 100, "start": 0, "end": 100},
+    {"operation": "zoom-in", "index": 0, "playing": false, "windowSize": 62, "start": 0, "end": 62},
+    {"operation": "select", "argument": 80, "index": 80, "playing": false, "windowSize": 62, "start": 38, "end": 100},
+    {"operation": "advance", "index": 81, "playing": true, "windowSize": 62, "start": 38, "end": 100},
+    {"operation": "zoom-out", "index": 81, "playing": true, "windowSize": 100, "start": 0, "end": 100}
+  ]
+}
