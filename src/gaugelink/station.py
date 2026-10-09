@@ -582,7 +582,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--output", required=True)
     args = parser.parse_args(argv)
     try:
-        c, study, _, _, _, _, _, _, _, read_bytes = _apis()
+        if args.command == "visualize":
+            from .visualizer import export
+            result = export(args.output, directory=args.run, scenario=args.demo_scenario)
+        else:
+            c, study, _, _, _, _, _, _, _, read_bytes = _apis()
         if args.command == "demo":
             result = demo(args.output_dir, scenario=args.scenario)
         elif args.command == "prepare":
@@ -603,11 +607,10 @@ def main(argv: list[str] | None = None) -> int:
                                idle_timeout_s=args.idle_timeout)
         elif args.command == "restore-raw":
             result = restore_raw(args.directory, args.output)
-        elif args.command == "visualize":
-            from .visualizer import export
-            result = export(args.output, directory=args.run, scenario=args.demo_scenario)
         elif args.command == "report":
             result = report(args.directory)
+        elif args.command == "visualize":
+            pass
         else:
             result = finish(args.directory) if args.command == "finish" else inspect(args.directory)
         print(json.dumps(result, indent=2, allow_nan=False))
