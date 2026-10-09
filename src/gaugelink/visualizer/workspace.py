@@ -257,11 +257,11 @@ def initial_session(workspace: dict[str, Any]) -> dict[str, Any]:
 def switch_source(session: dict[str, Any], workspace: dict[str, Any], source_id: str) -> dict[str, Any]:
     failed = {row["id"]: row for row in workspace.get("failedSources", [])}
     if source_id in failed:
-        return {**session, "sourceId": source_id,
+        return {**session, "sourceId": source_id, "graphFocus": "selection",
                 "loadError": failed[source_id]["unavailableReason"]}
     if source_id not in workspace["models"]:
         raise ValueError("Unknown workspace source")
-    return {**session, "sourceId": source_id, "loadError": None}
+    return {**session, "sourceId": source_id, "loadError": None, "graphFocus": "selection"}
 
 
 def switch_journey(session: dict[str, Any], journey: str) -> dict[str, Any]:

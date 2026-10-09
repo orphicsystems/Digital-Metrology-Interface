@@ -425,7 +425,7 @@ function fillSources(select,selected,skip){
  select.value=selected||"";
  select.onchange=prior;
 }
-function activateSource(id){session.sourceId=id;session.loadError=null;if(session.compareSourceId===id)session.compareSourceId=null;$("source").value=id;paint();text("announce",`Source ${id}`)}
+function activateSource(id){session.sourceId=id;session.loadError=null;session.graphFocus="selection";if(session.compareSourceId===id)session.compareSourceId=null;$("source").value=id;paint();text("announce",`Source ${id}`)}
 function primary(m,event){
  if(!event){text("primary","—");text("primaryUnit",m.profile.unit||"");text("primaryQuantity",m.profile.quantity||"");text("primaryUncertainty","Unknown");text("primaryStatus","NO DATA");return}
  text("primary",event.originalToken??(Number.isFinite(event.value)?String(event.value):"—"));

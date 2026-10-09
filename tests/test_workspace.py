@@ -40,6 +40,10 @@ def test_journeys_preserve_selection_and_do_not_grant_authority():
     session = visualizer.switch_source(session, workspace, "synthetic-normal-v1")
     restored = visualizer.project_workspace(workspace, session)
     assert restored["selectedEventId"] == "demo-reading-003"
+    session["graphFocus"] = "calibration-review"
+    session = visualizer.switch_source(session, workspace, "synthetic-out-of-range-v1")
+    switched = visualizer.project_workspace(workspace, session)
+    assert switched["graphFocus"] == "selection"
 
 
 def test_compare_does_not_compute_accuracy_or_merge_series():
