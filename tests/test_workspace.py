@@ -12,6 +12,15 @@ from gaugelink import visualizer
 from gaugelink.visualizer.workspace import failed_entry
 
 
+def test_stale_source_opens_on_calibration_review():
+    workspace = visualizer.build_workspace(
+        [visualizer.synthetic_model("stale")], selected_id="synthetic-stale-v1")
+    session = visualizer.initial_session(workspace)
+    assert session["graphFocus"] == "calibration-review"
+    view = visualizer.project_workspace(workspace, session)
+    assert view["reviewImpact"]["reviewRequired"] is True
+
+
 def test_workspace_catalog_covers_required_states():
     workspace = visualizer.synthetic_workspace()
     assert workspace["schema"] == visualizer.WORKSPACE_SCHEMA
@@ -44,6 +53,10 @@ def test_journeys_preserve_selection_and_do_not_grant_authority():
     session = visualizer.switch_source(session, workspace, "synthetic-out-of-range-v1")
     switched = visualizer.project_workspace(workspace, session)
     assert switched["graphFocus"] == "selection"
+    session = visualizer.switch_source(session, workspace, "synthetic-stale-v1")
+    stale = visualizer.project_workspace(workspace, session)
+    assert stale["graphFocus"] == "calibration-review"
+    assert stale["reviewImpact"]["reviewRequired"] is True
 
 
 def test_compare_does_not_compute_accuracy_or_merge_series():
@@ -59,6 +72,10 @@ def test_compare_does_not_compute_accuracy_or_merge_series():
     assert by_id["calibration.status"]["left"] == "NOT_ESTABLISHED"
     assert by_id["calibration.status"]["right"] == "REFUSED"
     assert by_id["calibration.status"]["same"] is False
+    assert table["calibrationChanged"] is True
+    assert [row["kind"] for row in table["rightNeedsReview"]] == ["covariance", "analysis", "audit"]
+    same = visualizer.compare_sources(left, visualizer.synthetic_model("recovered"))
+    assert same["calibrationChanged"] is False
 
 
 def test_out_of_range_indication_is_refused_without_changing_records():
@@ -99,6 +116,11 @@ def test_export_package_is_not_a_new_ledger():
     assert selected["sourceMutated"] is False
     assert selected["authority"]["acquisition"] is False
     assert selected["event"]["id"] == "demo-reading-002"
+    assert selected["identifiers"]["selectedNodeId"] == "raw:demo-reading-002"
+    assert "analysis:demo-result-mean" in selected["identifiers"]["relatedNodeIds"]
+    assert selected["identifiers"]["needsReviewIds"] == [
+        "covariance", "analysis:demo-result-mean", "audit"]
+    assert selected["graph"]["recomputed"] is False
     assert whole["eventCount"] == 4
     assert "demo-reading-001" in whole["eventIds"]
 

@@ -376,7 +376,8 @@ let workspace;
 try{workspace=JSON.parse(document.getElementById("workspace").textContent)}
 catch(err){document.getElementById("boot").textContent="Projection could not be read. Evidence was not replaced.";return}
 const $=id=>document.getElementById(id);
-const session={sourceId:workspace.selectedSourceId,compareSourceId:null,journey:"inspect",exportScope:"selected-event",graphFocus:"selection",playbackBySource:{},loadError:null};
+function defaultFocus(id){const next=workspace.models&&workspace.models[id];const status=next&&next.profile&&next.profile.calibrationApplicability?next.profile.calibrationApplicability.status:null;return status==="REFUSED"?"calibration-review":"selection"}
+const session={sourceId:workspace.selectedSourceId,compareSourceId:null,journey:"inspect",exportScope:"selected-event",graphFocus:defaultFocus(workspace.selectedSourceId),playbackBySource:{},loadError:null};
 let lastFocus=null;
 function model(){return workspace.models[session.sourceId]}
 function playback(){const m=model();if(!m)return null;if(!session.playbackBySource[session.sourceId])session.playbackBySource[session.sourceId]=R.initialPlayback(m.events.length,m.rendering.visibleWindow);return session.playbackBySource[session.sourceId]}
@@ -425,7 +426,7 @@ function fillSources(select,selected,skip){
  select.value=selected||"";
  select.onchange=prior;
 }
-function activateSource(id){session.sourceId=id;session.loadError=null;session.graphFocus="selection";if(session.compareSourceId===id)session.compareSourceId=null;$("source").value=id;paint();text("announce",`Source ${id}`)}
+function activateSource(id){session.sourceId=id;session.loadError=null;const next=workspace.models[id];const status=next&&next.profile&&next.profile.calibrationApplicability?next.profile.calibrationApplicability.status:null;session.graphFocus=status==="REFUSED"?"calibration-review":"selection";if(session.compareSourceId===id)session.compareSourceId=null;$("source").value=id;paint();text("announce",`Source ${id}`)}
 function primary(m,event){
  if(!event){text("primary","—");text("primaryUnit",m.profile.unit||"");text("primaryQuantity",m.profile.quantity||"");text("primaryUncertainty","Unknown");text("primaryStatus","NO DATA");return}
  text("primary",event.originalToken??(Number.isFinite(event.value)?String(event.value):"—"));
@@ -453,7 +454,7 @@ function graphPanel(m,view){
  $("graphReview").setAttribute("aria-current",session.graphFocus==="calibration-review"?"true":"false");
  if(!g){$("graphKinds").innerHTML="";text("graphNote","No retained dependency graph is bound.");$("graphRoles").innerHTML="";$("graphNodes").innerHTML="<li>No dependency graph in this projection.</li>";$("graphEdges").innerHTML="";$("reviewImpact").innerHTML="";text("reviewNote","");return}
  const kinds=g.relationKinds||{};
- $("graphKinds").innerHTML=kv([["Provenance",kinds.provenance],["Physical coupling",kinds.physicalCoupling],["Statistical similarity",kinds.statisticalSimilarity],["NCP artifact graph",g.ncpArtifactGraph],["Recomputed",g.recomputed]]);
+ $("graphKinds").innerHTML=kv([["Provenance",kinds.provenance],["Physical coupling",kinds.physicalCoupling],["Statistical similarity",kinds.statisticalSimilarity],["NCP artifact graph",g.ncpArtifactGraph],["Recomputed",g.recomputed],["Review required",g.reviewRequired]]);
  text("graphNote",g.note);
  const reveal=view.graphReveal||{},roles=reveal.roles||{},impact=view.reviewImpact||{};
  const highlight=new Set(session.graphFocus==="calibration-review"?(impact.needsReview||[]).map(row=>row.id):(reveal.relatedNodeIds||[]));
@@ -465,7 +466,7 @@ function graphPanel(m,view){
   ["Audit",roles.audit?roles.audit.status:null],
   ["Claims",(roles.claims||[]).map(row=>row.label).join(", ")||(reveal.found?"None":null)]
  ]);
- $("graphNodes").innerHTML=(g.nodes||[]).map(n=>`<li data-selected="${highlight.has(n.id)}" data-kind="${esc(n.kind)}"><b>${esc(n.label||n.id)}</b> · ${esc(n.kind)} · ${esc(n.status)}</li>`).join("")||"<li>No nodes.</li>";
+ $("graphNodes").innerHTML=(g.nodes||[]).map(n=>`<li data-selected="${highlight.has(n.id)}" data-kind="${esc(n.kind)}"><b>${esc(n.label||n.id)}</b> · ${esc(n.kind)} · ${esc(n.status)}${n.needsReview?" · NEEDS REVIEW":""}</li>`).join("")||"<li>No nodes.</li>";
  $("graphEdges").innerHTML=(g.edges||[]).map(e=>`<li>${esc(e.from)} → ${esc(e.to)}</li>`).join("")||"<li>No edges.</li>";
  $("reviewImpact").innerHTML=(impact.needsReview||[]).length?(impact.needsReview||[]).map(row=>`<li data-selected="${session.graphFocus==="calibration-review"&&highlight.has(row.id)}">${esc(row.kind)} · ${esc(row.label||row.id)} · ${esc(row.status)}</li>`).join(""):"<li>No downstream retained results.</li>";
  text("reviewNote",impact.note);
@@ -484,7 +485,8 @@ function compare(m){fillSources($("compareSource"),session.compareSourceId,sessi
  if(session.journey!=="compare")return;
  if(!session.compareSourceId||!workspace.models[session.compareSourceId]){$("compare").innerHTML="<p>Choose a second source. This view does not compute accuracy.</p>";return}
  const table=R.compareSources(m,workspace.models[session.compareSourceId]);
- $("compare").innerHTML=`<table><thead><tr><th>Field</th><th>${esc(table.leftSourceId)}</th><th>${esc(table.rightSourceId)}</th></tr></thead><tbody>${table.fields.map(row=>`<tr data-same="${row.same}"><th>${esc(row.label)}</th><td>${esc(row.left)}</td><td>${esc(row.right)}</td></tr>`).join("")}</tbody></table>`}
+ const review=table.calibrationChanged?`<p>Calibration reference or applicability differs. Downstream retained results that need review:</p><table><thead><tr><th>Source</th><th>Results</th></tr></thead><tbody><tr><th>${esc(table.leftSourceId)}</th><td>${esc((table.leftNeedsReview||[]).map(row=>row.kind+" · "+(row.label||row.id)).join("; ")||"None")}</td></tr><tr><th>${esc(table.rightSourceId)}</th><td>${esc((table.rightNeedsReview||[]).map(row=>row.kind+" · "+(row.label||row.id)).join("; ")||"None")}</td></tr></tbody></table>`:`<p>Calibration reference and applicability match. This view still does not compute accuracy.</p>`;
+ $("compare").innerHTML=`<table><thead><tr><th>Field</th><th>${esc(table.leftSourceId)}</th><th>${esc(table.rightSourceId)}</th></tr></thead><tbody>${table.fields.map(row=>`<tr data-same="${row.same}"><th>${esc(row.label)}</th><td>${esc(row.left)}</td><td>${esc(row.right)}</td></tr>`).join("")}</tbody></table>${review}`}
 function exportPanel(m,view){const payload=R.evidenceExport(m,view,session.exportScope);
  $("exportIds").innerHTML=kv(Object.entries(payload.identifiers));}
 function agent(m){text("agentStatus",`${m.agentUse.status}. ${m.agentUse.reason}`);$("agentStages").innerHTML=m.agentUse.stages.map(stage=>`<li><b>${esc(stage.label)}</b> <span data-status="${tone(stage.state)}">${esc(stage.state)}</span></li>`).join("")}

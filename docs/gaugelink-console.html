@@ -152,7 +152,7 @@ TEXT 2.020 N\r\n</pre>
 </section>
 
 <section class="panel" data-component="processing-map">
-  <div class="bar-row"><h2>Processing map</h2><small>Logical stages · selected event path</small></div>
+  <div class="bar-row"><h2>Processing map</h2><small>Declared logical stages. The retained neighborhood is below.</small></div>
   <div class="stages">
     <div class="stage on">01 Instrument</div>
     <div class="stage on">02 Interface</div>
@@ -163,6 +163,19 @@ TEXT 2.020 N\r\n</pre>
     <div class="stage on">07 Analysis</div>
     <div class="stage on">08 Inspect</div>
   </div>
+</section>
+
+<section class="panel" data-component="dependency-graph">
+  <div class="bar-row"><h2>Dependency graph</h2><small>Provenance only · not physical coupling · not statistical similarity</small></div>
+  <dl class="kv">
+    <dt>Raw source</dt><dd>demo-reading-002</dd>
+    <dt>Correction profile</dt><dd>NOT_ESTABLISHED</dd>
+    <dt>Covariance</dt><dd>UNKNOWN · not bound</dd>
+    <dt>Analysis</dt><dd>Declared synthetic mean</dd>
+    <dt>Audit</dt><dd>NOT_PERFORMED</dd>
+    <dt>Claims</dt><dd>None</dd>
+    <dt>If the profile changes</dt><dd>covariance, analysis, and audit need review. Values are not recomputed.</dd>
+  </dl>
 </section>
 
 <section class="workspace">

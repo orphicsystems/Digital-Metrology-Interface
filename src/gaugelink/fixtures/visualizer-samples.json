@@ -59,6 +59,7 @@
           "id": "correction-profile",
           "kind": "correction-profile",
           "label": "Correction profile",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "NOT_ESTABLISHED"
         },
@@ -68,6 +69,7 @@
           "jointCovariance": "NOT_BOUND",
           "kind": "covariance",
           "label": "Observation covariance",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "UNKNOWN"
         }
@@ -79,6 +81,8 @@
         "provenance": "Retained computational edges from source to result and claim",
         "statisticalSimilarity": "NOT_USED_FOR_THIS_CHANNEL"
       },
+      "reviewReason": null,
+      "reviewRequired": false,
       "scenario": "empty",
       "schema": "gaugelink.visualizer-graph.v1",
       "source": "synthetic_declaration"
@@ -521,6 +525,7 @@
           "id": "correction-profile",
           "kind": "correction-profile",
           "label": "Correction profile",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "NOT_ESTABLISHED"
         },
@@ -530,6 +535,7 @@
           "jointCovariance": "NOT_BOUND",
           "kind": "covariance",
           "label": "Observation covariance",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "UNKNOWN"
         },
@@ -538,6 +544,7 @@
           "id": "raw:demo-reading-001",
           "kind": "raw-source",
           "label": "demo-reading-001",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "2.000"
@@ -547,6 +554,7 @@
           "id": "raw:demo-reading-002",
           "kind": "raw-source",
           "label": "demo-reading-002",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "2.020"
@@ -556,6 +564,7 @@
           "id": "raw:demo-reading-003",
           "kind": "raw-source",
           "label": "demo-reading-003",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "2.040"
@@ -565,6 +574,7 @@
           "id": "raw:demo-interruption-004",
           "kind": "raw-source",
           "label": "demo-interruption-004",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "interrupted",
           "token": null
@@ -574,6 +584,7 @@
           "id": "raw:demo-recovery-005",
           "kind": "raw-source",
           "label": "demo-recovery-005",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "recovered",
           "token": "2.060"
@@ -584,6 +595,7 @@
           "id": "analysis:demo-result-mean",
           "kind": "analysis",
           "label": "Declared synthetic mean",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "AVAILABLE",
           "uncertainty": null
@@ -592,6 +604,7 @@
           "id": "audit",
           "kind": "audit",
           "label": "Arithmetic audit",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "NOT_PERFORMED"
         }
@@ -603,6 +616,8 @@
         "provenance": "Retained computational edges from source to result and claim",
         "statisticalSimilarity": "NOT_USED_FOR_THIS_CHANNEL"
       },
+      "reviewReason": null,
+      "reviewRequired": false,
       "scenario": "interrupted",
       "schema": "gaugelink.visualizer-graph.v1",
       "source": "synthetic_declaration"
@@ -863,6 +878,7 @@
           "id": "correction-profile",
           "kind": "correction-profile",
           "label": "Correction profile",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "NOT_ESTABLISHED"
         },
@@ -872,6 +888,7 @@
           "jointCovariance": "NOT_BOUND",
           "kind": "covariance",
           "label": "Observation covariance",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "UNKNOWN"
         },
@@ -880,6 +897,7 @@
           "id": "raw:demo-reading-001",
           "kind": "raw-source",
           "label": "demo-reading-001",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "2.000"
@@ -889,6 +907,7 @@
           "id": "raw:demo-reading-002",
           "kind": "raw-source",
           "label": "demo-reading-002",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "rejected",
           "token": null
@@ -901,6 +920,8 @@
         "provenance": "Retained computational edges from source to result and claim",
         "statisticalSimilarity": "NOT_USED_FOR_THIS_CHANNEL"
       },
+      "reviewReason": null,
+      "reviewRequired": false,
       "scenario": "malformed",
       "schema": "gaugelink.visualizer-graph.v1",
       "source": "synthetic_declaration"
@@ -1295,6 +1316,7 @@
           "id": "correction-profile",
           "kind": "correction-profile",
           "label": "Correction profile",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "NOT_ESTABLISHED"
         },
@@ -1304,6 +1326,7 @@
           "jointCovariance": "NOT_BOUND",
           "kind": "covariance",
           "label": "Observation covariance",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "UNKNOWN"
         },
@@ -1312,6 +1335,7 @@
           "id": "raw:demo-reading-001",
           "kind": "raw-source",
           "label": "demo-reading-001",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "2.000"
@@ -1321,6 +1345,7 @@
           "id": "raw:demo-reading-002",
           "kind": "raw-source",
           "label": "demo-reading-002",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "2.020"
@@ -1330,6 +1355,7 @@
           "id": "raw:demo-reading-003",
           "kind": "raw-source",
           "label": "demo-reading-003",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "2.040"
@@ -1339,6 +1365,7 @@
           "id": "raw:demo-reading-004",
           "kind": "raw-source",
           "label": "demo-reading-004",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "2.060"
@@ -1349,6 +1376,7 @@
           "id": "analysis:demo-result-mean",
           "kind": "analysis",
           "label": "Declared synthetic mean",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "AVAILABLE",
           "uncertainty": null
@@ -1357,6 +1385,7 @@
           "id": "audit",
           "kind": "audit",
           "label": "Arithmetic audit",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "NOT_PERFORMED"
         }
@@ -1368,6 +1397,8 @@
         "provenance": "Retained computational edges from source to result and claim",
         "statisticalSimilarity": "NOT_USED_FOR_THIS_CHANNEL"
       },
+      "reviewReason": null,
+      "reviewRequired": false,
       "scenario": "normal",
       "schema": "gaugelink.visualizer-graph.v1",
       "source": "synthetic_declaration"
@@ -1744,6 +1775,7 @@
           "id": "correction-profile",
           "kind": "correction-profile",
           "label": "Correction profile",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "DECLARED"
         },
@@ -1753,6 +1785,7 @@
           "jointCovariance": "NOT_BOUND",
           "kind": "covariance",
           "label": "Observation covariance",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "UNKNOWN"
         },
@@ -1761,6 +1794,7 @@
           "id": "raw:demo-reading-001",
           "kind": "raw-source",
           "label": "demo-reading-001",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "1.000"
@@ -1770,6 +1804,7 @@
           "id": "raw:demo-reading-002",
           "kind": "raw-source",
           "label": "demo-reading-002",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "2.000"
@@ -1779,6 +1814,7 @@
           "id": "raw:demo-reading-003",
           "kind": "raw-source",
           "label": "demo-reading-003",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "8.000"
@@ -1788,6 +1824,7 @@
           "id": "raw:demo-reading-004",
           "kind": "raw-source",
           "label": "demo-reading-004",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "9.000"
@@ -1798,6 +1835,7 @@
           "id": "analysis:demo-result-mean",
           "kind": "analysis",
           "label": "Declared in-range synthetic mean",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "AVAILABLE",
           "uncertainty": null
@@ -1806,6 +1844,7 @@
           "id": "audit",
           "kind": "audit",
           "label": "Arithmetic audit",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "NOT_PERFORMED"
         }
@@ -1817,6 +1856,8 @@
         "provenance": "Retained computational edges from source to result and claim",
         "statisticalSimilarity": "NOT_USED_FOR_THIS_CHANNEL"
       },
+      "reviewReason": null,
+      "reviewRequired": false,
       "scenario": "out-of-range",
       "schema": "gaugelink.visualizer-graph.v1",
       "source": "synthetic_declaration"
@@ -2220,6 +2261,7 @@
           "id": "correction-profile",
           "kind": "correction-profile",
           "label": "Correction profile",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "NOT_ESTABLISHED"
         },
@@ -2229,6 +2271,7 @@
           "jointCovariance": "NOT_BOUND",
           "kind": "covariance",
           "label": "Observation covariance",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "UNKNOWN"
         },
@@ -2237,6 +2280,7 @@
           "id": "raw:demo-reading-001",
           "kind": "raw-source",
           "label": "demo-reading-001",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "2.000"
@@ -2246,6 +2290,7 @@
           "id": "raw:demo-reading-002",
           "kind": "raw-source",
           "label": "demo-reading-002",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "2.020"
@@ -2255,6 +2300,7 @@
           "id": "raw:demo-recovery-003",
           "kind": "raw-source",
           "label": "demo-recovery-003",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "recovered",
           "token": "2.040"
@@ -2264,6 +2310,7 @@
           "id": "raw:demo-reading-004",
           "kind": "raw-source",
           "label": "demo-reading-004",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "2.060"
@@ -2274,6 +2321,7 @@
           "id": "analysis:demo-result-mean",
           "kind": "analysis",
           "label": "Declared synthetic mean",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "AVAILABLE",
           "uncertainty": null
@@ -2282,6 +2330,7 @@
           "id": "audit",
           "kind": "audit",
           "label": "Arithmetic audit",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "NOT_PERFORMED"
         }
@@ -2293,6 +2342,8 @@
         "provenance": "Retained computational edges from source to result and claim",
         "statisticalSimilarity": "NOT_USED_FOR_THIS_CHANNEL"
       },
+      "reviewReason": null,
+      "reviewRequired": false,
       "scenario": "recovered",
       "schema": "gaugelink.visualizer-graph.v1",
       "source": "synthetic_declaration"
@@ -2687,6 +2738,7 @@
           "id": "correction-profile",
           "kind": "correction-profile",
           "label": "Correction profile",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "REFUSED"
         },
@@ -2696,6 +2748,7 @@
           "jointCovariance": "NOT_BOUND",
           "kind": "covariance",
           "label": "Observation covariance",
+          "needsReview": true,
           "relationKind": "provenance",
           "status": "UNKNOWN"
         },
@@ -2704,6 +2757,7 @@
           "id": "raw:demo-reading-001",
           "kind": "raw-source",
           "label": "demo-reading-001",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "2.000"
@@ -2713,6 +2767,7 @@
           "id": "raw:demo-reading-002",
           "kind": "raw-source",
           "label": "demo-reading-002",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "2.020"
@@ -2722,6 +2777,7 @@
           "id": "raw:demo-reading-003",
           "kind": "raw-source",
           "label": "demo-reading-003",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "2.040"
@@ -2731,6 +2787,7 @@
           "id": "raw:demo-reading-004",
           "kind": "raw-source",
           "label": "demo-reading-004",
+          "needsReview": false,
           "relationKind": "provenance",
           "status": "accepted",
           "token": "2.060"
@@ -2741,6 +2798,7 @@
           "id": "analysis:demo-result-mean",
           "kind": "analysis",
           "label": "Declared synthetic mean",
+          "needsReview": true,
           "relationKind": "provenance",
           "status": "AVAILABLE",
           "uncertainty": null
@@ -2749,6 +2807,7 @@
           "id": "audit",
           "kind": "audit",
           "label": "Arithmetic audit",
+          "needsReview": true,
           "relationKind": "provenance",
           "status": "NOT_PERFORMED"
         }
@@ -2760,6 +2819,8 @@
         "provenance": "Retained computational edges from source to result and claim",
         "statisticalSimilarity": "NOT_USED_FOR_THIS_CHANNEL"
       },
+      "reviewReason": "Correction profile is refused; downstream retained results need review",
+      "reviewRequired": true,
       "scenario": "stale",
       "schema": "gaugelink.visualizer-graph.v1",
       "source": "synthetic_declaration"

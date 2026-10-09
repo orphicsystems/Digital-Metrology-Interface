@@ -244,7 +244,8 @@ def _data_quality(events: list[dict[str, Any]], status: str, profile: dict[str, 
 
 def _model(*, mode: str, scenario: str | None, run_id: str, manifest_id: str | None,
            status: str, termination: str, transport: str, events: list[dict[str, Any]],
-           analysis: dict[str, Any] | None, profile: dict[str, Any], notes: list[str]) -> dict[str, Any]:
+           analysis: dict[str, Any] | None, profile: dict[str, Any], notes: list[str],
+           ncp_native: dict[str, Any] | None = None) -> dict[str, Any]:
     if len(events) > MAX_EVENTS:
         raise ValueError(f"Visualizer event budget exceeded ({MAX_EVENTS})")
     profile.setdefault("calibrationApplicability", {
@@ -282,7 +283,8 @@ def _model(*, mode: str, scenario: str | None, run_id: str, manifest_id: str | N
                     "animationTiming": "illustrative playback only"},
         "stages": [{"id": key, "label": label, "detail": detail} for key, label, detail in STAGES],
         "events": events, "diagnostics": _diagnostics(events), "analysis": analysis, "profile": profile,
-        "graph": _provenance_graph(events, analysis, profile, mode=mode, scenario=scenario),
+        "graph": _provenance_graph(events, analysis, profile, mode=mode, scenario=scenario,
+                                  ncp_native=ncp_native),
         "agentUse": _agent_use(events, analysis),
         "health": {"transport": transport,
                    "dataQuality": _data_quality(events, status, profile),
@@ -352,9 +354,11 @@ def validate_model(model: dict[str, Any]) -> dict[str, Any]:
 
 
 def _provenance_graph(events: list[dict[str, Any]], analysis: dict[str, Any] | None,
-                      profile: dict[str, Any], *, mode: str, scenario: str | None) -> dict[str, Any]:
+                      profile: dict[str, Any], *, mode: str, scenario: str | None,
+                      ncp_native: dict[str, Any] | None = None) -> dict[str, Any]:
     from .graph import build_provenance_graph
-    return build_provenance_graph(events, analysis, profile, mode=mode, scenario=scenario)
+    return build_provenance_graph(events, analysis, profile, mode=mode, scenario=scenario,
+                                  ncp_native=ncp_native)
 
 
 def _finite(value: Any) -> float | None:
@@ -370,7 +374,7 @@ def _token(row: dict[str, Any]) -> tuple[str | None, str | None]:
     return None, None
 
 
-def _retained_events(root: Path, status: str) -> tuple[list[dict[str, Any]], dict[str, Any] | None, dict[str, Any]]:
+def _retained_events(root: Path, status: str) -> tuple[list[dict[str, Any]], dict[str, Any] | None, dict[str, Any], dict[str, Any]]:
     from .. import station
     c, study, io, _, exchange, _, gateway, _, _, read_bytes = station._apis()
     request, raws = station._request(root)
@@ -460,7 +464,7 @@ def _retained_events(root: Path, status: str) -> tuple[list[dict[str, Any]], dic
         "runtimeIdentity": c.content_identity(profile.get("net_runtime")),
     }
     view["calibrationApplicability"] = _retained_applicability(root, view)
-    return events, result, view
+    return events, result, view, native
 
 
 def _retained_applicability(root: Path, profile: dict[str, Any]) -> dict[str, Any]:
@@ -483,11 +487,12 @@ def retained_model(directory: str | Path) -> dict[str, Any]:
     root = Path(directory)
     result = station.inspect(root)
     before = station._inventory(root)
-    events, analysis, profile = _retained_events(root, result["status"])
+    events, analysis, profile, native = _retained_events(root, result["status"])
     if station._inventory(root) != before:
         raise RuntimeError("Retained run changed during visualizer projection")
     return _model(mode="retained", scenario=None, run_id=result["run_id"], manifest_id=result["manifest_id"],
                   status=result["status"], termination=result["capture_termination"],
                   transport=result["transport_health"]["status"], events=events, analysis=analysis,
                   profile=profile, notes=["Validated Station manifest and retained NCP evidence",
-                                          "Projection only: no acquisition, reconnection, or analysis execution"])
+                                          "Projection only: no acquisition, reconnection, or analysis execution"],
+                  ncp_native=native)

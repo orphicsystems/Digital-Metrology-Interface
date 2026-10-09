@@ -14,6 +14,29 @@ PHYSICAL = "NOT_ESTABLISHED"
 STATISTICAL = "NOT_USED_FOR_THIS_CHANNEL"
 NODE_KINDS = {"raw-source", "correction-profile", "covariance", "analysis", "audit", "claim"}
 RESULT_KINDS = {"covariance", "analysis", "audit", "claim"}
+NCP_GRAPH_KEYS = ("dependency_graph", "artifact_graph", "source_graph", "graph")
+REVIEW_STATUSES = {"REFUSED"}
+
+
+def ncp_artifact_binding(native: dict[str, Any] | None) -> str:
+    """Name how much of an NCP inspect record is available. Do not walk unknown schemas."""
+    if type(native) is not dict or not native:
+        return "NOT_BOUND"
+    if any(key in native for key in NCP_GRAPH_KEYS):
+        return "PRESENT_UNPROJECTED"
+    results = native.get("results")
+    if type(results) is dict and results:
+        return "RESULTS_RETAINED_PROJECTION"
+    if native.get("executions"):
+        return "RESULTS_RETAINED_PROJECTION"
+    return "NOT_BOUND"
+
+
+def default_graph_focus(model: dict[str, Any] | None) -> str:
+    if not model:
+        return "selection"
+    status = ((model.get("profile") or {}).get("calibrationApplicability") or {}).get("status")
+    return "calibration-review" if status in REVIEW_STATUSES else "selection"
 
 
 def _node(identity: str, kind: str, **metadata: Any) -> dict[str, Any]:
@@ -42,14 +65,16 @@ def _is_measurement(row: dict[str, Any]) -> bool:
 
 def build_provenance_graph(events: list[dict[str, Any]], analysis: dict[str, Any] | None,
                            profile: dict[str, Any], *, mode: str,
-                           scenario: str | None = None) -> dict[str, Any]:
+                           scenario: str | None = None,
+                           ncp_native: dict[str, Any] | None = None) -> dict[str, Any]:
     """Project the computational neighborhood of one scalar force channel.
 
     The edges come from retained events, the correction profile, analysis
-    source links, the arithmetic audit, and declared claims. An NCP artifact
-    graph handle is not bound here. Incremental recomputation is not performed.
+    source links, the arithmetic audit, and declared claims. An unknown NCP
+    graph schema is not walked. Incremental recomputation is not performed.
     """
     applicability = profile.get("calibrationApplicability") or {}
+    binding = ncp_artifact_binding(ncp_native) if mode == "retained" else "NOT_BOUND"
     nodes = [
         _node("correction-profile", "correction-profile",
               label="Correction profile",
@@ -91,7 +116,7 @@ def build_provenance_graph(events: list[dict[str, Any]], analysis: dict[str, Any
         "schema": GRAPH_SCHEMA,
         "source": "synthetic_declaration" if mode == "synthetic" else "retained_projection",
         "scenario": scenario,
-        "ncpArtifactGraph": "NOT_BOUND",
+        "ncpArtifactGraph": binding,
         "recomputed": False,
         "relationKinds": {
             "provenance": "Retained computational edges from source to result and claim",
@@ -105,7 +130,15 @@ def build_provenance_graph(events: list[dict[str, Any]], analysis: dict[str, Any
                  "covariance, analysis and downstream claims. This is a provenance "
                  "graph, not a spatial sensor graph and not statistical similarity."),
     }
-    return validate_graph(graph)
+    graph = validate_graph(graph)
+    refused = applicability.get("status") in REVIEW_STATUSES
+    flagged = {row["id"] for row in review_impact(graph)["needsReview"]} if refused else set()
+    for node in graph["nodes"]:
+        node["needsReview"] = node["id"] in flagged
+    graph["reviewRequired"] = refused
+    graph["reviewReason"] = ("Correction profile is refused; downstream retained results need review"
+                             if refused else None)
+    return graph
 
 
 def validate_graph(graph: dict[str, Any]) -> dict[str, Any]:
@@ -186,6 +219,7 @@ def review_impact(graph: dict[str, Any], *, source_id: str = "correction-profile
         return {"changedSourceId": source_id, "found": False, "needsReview": [],
                 "recomputed": False, "relationKind": PROVENANCE,
                 "physicalCoupling": PHYSICAL, "statisticalSimilarity": STATISTICAL,
+                "reviewRequired": False,
                 "note": "No provenance graph is bound."}
     view = neighborhood(graph, source_id)
     by_id = {row["id"]: row for row in graph["nodes"]}
@@ -200,7 +234,11 @@ def review_impact(graph: dict[str, Any], *, source_id: str = "correction-profile
         "relationKind": PROVENANCE,
         "physicalCoupling": PHYSICAL,
         "statisticalSimilarity": STATISTICAL,
-        "note": ("If this correction profile is withdrawn or replaced, these downstream "
+        "reviewRequired": bool(graph.get("reviewRequired")),
+        "note": ("These downstream retained results need review because the correction "
+                 "profile is refused. Incremental recomputation remains NCP's job."
+                 if graph.get("reviewRequired") else
+                 "If this correction profile is withdrawn or replaced, these downstream "
                  "retained results need review. Incremental recomputation remains NCP's job."),
     }
 

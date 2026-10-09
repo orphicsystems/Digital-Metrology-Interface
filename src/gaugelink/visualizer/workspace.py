@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from .graph import default_graph_focus, review_impact
 from .model import SCHEMA, SCENARIOS, synthetic_model, validate_model
 from .replay import initial_playback, project_selection
 
@@ -19,8 +20,8 @@ EXPORT_SCOPES = ("selected-event", "current-source")
 LIVE_UNSUPPORTED = "LIVE · unsupported in this inspection shell"
 
 JOURNEY_GOALS = {
-    "inspect": "Open a source, read separated health fields, inspect a reading, and trace analysis",
-    "compare": "Compare two sources or correction profiles without computing accuracy",
+    "inspect": "Open a source, read separated health fields, inspect a reading, and trace its retained dependency neighborhood",
+    "compare": "Compare two sources or correction profiles without computing accuracy, and name results that need review if the calibration reference differs",
     "diagnose": "Investigate a fault or recovery without granting authority",
     "export": "Export projection identifiers with an explicit scope",
 }
@@ -177,11 +178,18 @@ def compare_sources(left: dict[str, Any], right: dict[str, Any]) -> dict[str, An
             "id": path, "label": label, "left": left_value, "right": right_value,
             "same": left_value == right_value,
         })
+    left_ref = (left.get("profile") or {}).get("calibrationRef")
+    right_ref = (right.get("profile") or {}).get("calibrationRef")
+    left_status = ((left.get("profile") or {}).get("calibrationApplicability") or {}).get("status")
+    right_status = ((right.get("profile") or {}).get("calibrationApplicability") or {}).get("status")
     return {
         "schema": COMPARE_SCHEMA,
         "computedAccuracy": False,
         "merged": False,
         "substituted": False,
+        "calibrationChanged": left_ref != right_ref or left_status != right_status,
+        "leftNeedsReview": review_impact(left.get("graph") or {})["needsReview"],
+        "rightNeedsReview": review_impact(right.get("graph") or {})["needsReview"],
         "leftSourceId": left["source"]["runId"],
         "rightSourceId": right["source"]["runId"],
         "fields": rows,
@@ -220,6 +228,15 @@ def evidence_export(model: dict[str, Any], view: dict[str, Any], *,
             "configurationId": (model.get("profile") or {}).get("configurationId"),
             "sampleRef": (model.get("profile") or {}).get("sampleRef"),
             "procedureRef": (model.get("profile") or {}).get("procedureRef"),
+            "selectedNodeId": (view.get("graphReveal") or {}).get("selectedNodeId"),
+            "relatedNodeIds": list((view.get("graphReveal") or {}).get("relatedNodeIds") or []),
+            "needsReviewIds": [row["id"] for row in (view.get("reviewImpact") or {}).get("needsReview") or []],
+        },
+        "graph": {
+            "relationKind": "provenance",
+            "recomputed": False,
+            "reviewRequired": bool((model.get("graph") or {}).get("reviewRequired")),
+            "ncpArtifactGraph": (model.get("graph") or {}).get("ncpArtifactGraph"),
         },
         "health": model["health"],
         "note": "Projection export. Not a new evidence store or analysis execution.",
@@ -248,7 +265,7 @@ def initial_session(workspace: dict[str, Any]) -> dict[str, Any]:
         "compareSourceId": None,
         "journey": "inspect",
         "exportScope": "selected-event",
-        "graphFocus": "selection",
+        "graphFocus": default_graph_focus(workspace["models"].get(selected)),
         "playbackBySource": playback,
         "loadError": None,
     }
@@ -261,7 +278,8 @@ def switch_source(session: dict[str, Any], workspace: dict[str, Any], source_id:
                 "loadError": failed[source_id]["unavailableReason"]}
     if source_id not in workspace["models"]:
         raise ValueError("Unknown workspace source")
-    return {**session, "sourceId": source_id, "loadError": None, "graphFocus": "selection"}
+    return {**session, "sourceId": source_id, "loadError": None,
+            "graphFocus": default_graph_focus(workspace["models"][source_id])}
 
 
 def switch_journey(session: dict[str, Any], journey: str) -> dict[str, Any]:

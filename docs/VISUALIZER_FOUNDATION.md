@@ -20,8 +20,8 @@ python -m gaugelink station visualize --run station-demo --output retained.html
 ```
 
 `--workspace` embeds every synthetic source in one page so the operator can
-open a source, inspect a reading, compare profiles, diagnose a fault, and
-export identifiers. `--run` requires the compatible NCP package because it
+open a source, inspect a reading, trace its retained dependency neighborhood,
+compare profiles, diagnose a fault, and export identifiers. `--run` requires the compatible NCP package because it
 validates retained Station and NCP records. The demonstrations do not. Open
 the HTML file directly. Playback, selection, inspection, compare, and export
 do not acquire, reconnect, transmit, or authorize anything.

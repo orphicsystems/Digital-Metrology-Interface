@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 
 from gaugelink import visualizer
+from gaugelink.visualizer.graph import ncp_artifact_binding
 
 
 def test_selected_measurement_reveals_retained_neighborhood():
@@ -57,13 +58,22 @@ def test_calibration_change_names_exactly_the_downstream_results():
     impact = visualizer.review_impact(model["graph"])
     assert impact["recomputed"] is False
     assert impact["relationKind"] == "provenance"
+    assert impact["reviewRequired"] is True
+    assert model["graph"]["reviewRequired"] is True
+    assert [row["id"] for row in model["graph"]["nodes"] if row.get("needsReview")] == [
+        "covariance", "analysis:demo-result-mean", "audit"]
     assert [row["kind"] for row in impact["needsReview"]] == ["covariance", "analysis", "audit"]
     assert [row["id"] for row in impact["needsReview"]] == [
         "covariance", "analysis:demo-result-mean", "audit"]
+    assert "refused" in impact["note"]
     empty = visualizer.review_impact(visualizer.synthetic_model("empty")["graph"])
     assert [row["kind"] for row in empty["needsReview"]] == ["covariance"]
+    assert empty["reviewRequired"] is False
     malformed = visualizer.review_impact(visualizer.synthetic_model("malformed")["graph"])
     assert [row["kind"] for row in malformed["needsReview"]] == ["covariance"]
+    normal = visualizer.synthetic_model("normal")
+    assert normal["graph"]["reviewRequired"] is False
+    assert all(row.get("needsReview") is False for row in normal["graph"]["nodes"])
 
 
 def test_provenance_graph_refuses_physical_or_statistical_claims():
@@ -88,6 +98,18 @@ def test_provenance_graph_refuses_physical_or_statistical_claims():
         raise AssertionError("recomputed graphs must be refused")
     except ValueError as exc:
         assert "recompute" in str(exc)
+
+
+def test_ncp_artifact_binding_does_not_walk_unknown_graphs():
+    assert ncp_artifact_binding(None) == "NOT_BOUND"
+    assert ncp_artifact_binding({}) == "NOT_BOUND"
+    assert ncp_artifact_binding({"results": {"decode": {"result_id": "r1"}}}) == "RESULTS_RETAINED_PROJECTION"
+    assert ncp_artifact_binding({"dependency_graph": {"nodes": []}}) == "PRESENT_UNPROJECTED"
+    retained = visualizer.build_provenance_graph(
+        [], None, {"calibrationApplicability": {"status": "UNKNOWN"}},
+        mode="retained", ncp_native={"results": {"mean": {"data": {}}}})
+    assert retained["ncpArtifactGraph"] == "RESULTS_RETAINED_PROJECTION"
+    assert retained["recomputed"] is False
 
 
 def test_workspace_exposes_graph_focus_without_mutating_records():

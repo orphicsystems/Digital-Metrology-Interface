@@ -12,6 +12,8 @@ if (table.computedAccuracy !== false || table.merged !== false || table.substitu
 const status = table.fields.find(row => row.id === "calibration.status");
 if (!status || status.left !== "NOT_ESTABLISHED" || status.right !== "REFUSED" || status.same !== false)
   throw new Error("Compare calibration status mismatch");
+if (table.calibrationChanged !== true || !table.rightNeedsReview || table.rightNeedsReview.length !== 3)
+  throw new Error("Compare must name review impact when the calibration reference differs");
 const view = replay.projectSelection(left, replay.selectPlayback(replay.initialPlayback(left.events.length, 240), 1));
 const exported = replay.evidenceExport(left, view, "selected-event");
 if (exported.newEvidenceLedger !== false || exported.event.id !== "demo-reading-002" || exported.source.live !== false)

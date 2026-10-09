@@ -63,6 +63,7 @@ function reviewImpact(graph, sourceId) {
     changedSourceId: changed, found: false, needsReview: [], recomputed: false,
     relationKind: "provenance", physicalCoupling: "NOT_ESTABLISHED",
     statisticalSimilarity: "NOT_USED_FOR_THIS_CHANNEL",
+    reviewRequired: false,
     note: "No provenance graph is bound."
   };
   if (!graph || !graph.nodes) return empty;
@@ -72,6 +73,7 @@ function reviewImpact(graph, sourceId) {
   const byId = {};
   graph.nodes.forEach(row => { byId[row.id] = row; });
   const kinds = new Set(["covariance", "analysis", "audit", "claim"]);
+  const already = graph.reviewRequired === true;
   return {
     changedSourceId: changed, found: true,
     needsReview: descendants.filter(id => kinds.has(byId[id].kind)).map(id => ({
@@ -81,7 +83,10 @@ function reviewImpact(graph, sourceId) {
     recomputed: false, relationKind: "provenance",
     physicalCoupling: "NOT_ESTABLISHED",
     statisticalSimilarity: "NOT_USED_FOR_THIS_CHANNEL",
-    note: "If this correction profile is withdrawn or replaced, these downstream retained results need review. Incremental recomputation remains NCP's job."
+    reviewRequired: already,
+    note: already
+      ? "These downstream retained results need review because the correction profile is refused. Incremental recomputation remains NCP's job."
+      : "If this correction profile is withdrawn or replaced, these downstream retained results need review. Incremental recomputation remains NCP's job."
   };
 }
 function emptyReveal(eventId) {
@@ -175,11 +180,18 @@ function compareSources(left, right) {
     ["profile.configurationId", "Configuration"], ["calibration.status", "Profile applicability"],
     ["calibration.validatedRange", "Validated range"], ["calibration.reasons", "Applicability reasons"]
   ];
+  const leftRef = left.profile ? left.profile.calibrationRef : null;
+  const rightRef = right.profile ? right.profile.calibrationRef : null;
+  const leftStatus = left.profile && left.profile.calibrationApplicability ? left.profile.calibrationApplicability.status : null;
+  const rightStatus = right.profile && right.profile.calibrationApplicability ? right.profile.calibrationApplicability.status : null;
   return {
     schema: "gaugelink.visualizer-compare.v1",
     computedAccuracy: false,
     merged: false,
     substituted: false,
+    calibrationChanged: leftRef !== rightRef || leftStatus !== rightStatus,
+    leftNeedsReview: reviewImpact(left.graph || null).needsReview,
+    rightNeedsReview: reviewImpact(right.graph || null).needsReview,
     leftSourceId: left.source.runId,
     rightSourceId: right.source.runId,
     fields: fields.map(([id, label]) => {
@@ -229,7 +241,16 @@ function evidenceExport(model, view, scope) {
       analysisId: analysis ? analysis.id : null,
       configurationId: model.profile ? model.profile.configurationId : null,
       sampleRef: model.profile ? model.profile.sampleRef : null,
-      procedureRef: model.profile ? model.profile.procedureRef : null
+      procedureRef: model.profile ? model.profile.procedureRef : null,
+      selectedNodeId: view.graphReveal ? view.graphReveal.selectedNodeId : null,
+      relatedNodeIds: view.graphReveal && view.graphReveal.relatedNodeIds ? view.graphReveal.relatedNodeIds.slice() : [],
+      needsReviewIds: view.reviewImpact && view.reviewImpact.needsReview ? view.reviewImpact.needsReview.map(row => row.id) : []
+    },
+    graph: {
+      relationKind: "provenance",
+      recomputed: false,
+      reviewRequired: !!(model.graph && model.graph.reviewRequired),
+      ncpArtifactGraph: model.graph ? model.graph.ncpArtifactGraph : null
     },
     health: model.health,
     note: "Projection export. Not a new evidence store or analysis execution."

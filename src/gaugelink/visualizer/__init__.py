@@ -1,7 +1,7 @@
 """Read-only visualizer core and replaceable neutral test shell."""
 
-from .graph import (GRAPH_SCHEMA, build_provenance_graph, neighborhood, review_impact,
-                    selection_reveal, validate_graph)
+from .graph import (GRAPH_SCHEMA, build_provenance_graph, default_graph_focus, neighborhood,
+                    review_impact, selection_reveal, validate_graph)
 from .model import SCHEMA, SCENARIOS, retained_model, synthetic_model, validate_model, _event
 from .replay import advance, initial_playback, project_selection, select, toggle_play, visible_bounds, zoom
 from .shell import COMPONENTS, TOKENS, component_inventory, export, render, render_workspace
@@ -15,6 +15,7 @@ from .workspace import (COMPARE_SCHEMA, EXPORT_SCHEMA, JOURNEYS, WORKSPACE_SCHEM
 __all__ = ["COMPARE_SCHEMA", "COMPONENTS", "EXPORT_SCHEMA", "GRAPH_SCHEMA", "JOURNEYS",
            "SCHEMA", "SCENARIOS", "SPECTRAL_MEANING", "TOKENS", "WORKSPACE_SCHEMA",
            "advance", "build_provenance_graph", "build_workspace", "compare_sources",
+           "default_graph_focus",
            "component_inventory", "diagnose", "evidence_export", "experiment_report",
            "export", "fixture_report", "indicated_applicability", "initial_playback",
            "initial_session", "neighborhood", "project_selection", "project_workspace",

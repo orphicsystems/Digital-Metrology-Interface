@@ -27,7 +27,7 @@ replaces the tokens.
 
 | Journey | Goal |
 | --- | --- |
-| Inspect | Open a source, read separated health, inspect a reading, and trace analysis |
+| Inspect | Open a source, read separated health, inspect a reading, and trace its retained dependency neighborhood |
 | Compare | Compare two sources or correction profiles without computing accuracy |
 | Diagnose | Investigate a fault or recovery without granting authority |
 | Export | Download projection identifiers with an explicit scope |
