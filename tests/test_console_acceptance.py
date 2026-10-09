@@ -34,6 +34,7 @@ def test_acceptance_journey_select_replay_inspect_diagnose_export():
     selection = visualizer.authoritative_selection(model, play, view)
     assert selection == {
         "sourceId": "synthetic-normal-v1", "sourceMode": "synthetic",
+        "sessionId": "synthetic-normal-v1",
         "eventId": "demo-reading-002", "channel": "CH0",
         "playbackIndex": 1, "playing": False,
         "visibleStart": 0, "visibleEnd": 4, "visibleRange": "1–4", "eventCount": 4,
@@ -45,7 +46,8 @@ def test_acceptance_journey_select_replay_inspect_diagnose_export():
     assert event["acquisitionTime"] is None
     assert "sensor_timestamp_unknown" in event["qualityFlags"]
     stages = visualizer.all_stage_inspections(model, event)
-    assert [row["status"] for row in stages] == ["completed"] * 8
+    assert [row["status"] for row in stages] == [
+        "fixture-declared"] * 6 + ["not-performed", "fixture-declared"]
     decode = next(row for row in stages if row["id"] == "decode")
     assert decode["outputs"][0]["value"] == "2.020"
     graph = visualizer.graph_node_inspection(model, "analysis:demo-result-mean")
@@ -64,9 +66,11 @@ def test_acceptance_journey_select_replay_inspect_diagnose_export():
     rejected = workspace["models"]["synthetic-malformed-v1"]["events"][1]
     assert rejected["status"] == "rejected"
     assert visualizer.stage_inspection(
-        workspace["models"]["synthetic-malformed-v1"], rejected, "decode")["status"] == "failed"
+        workspace["models"]["synthetic-malformed-v1"], rejected, "decode")["status"] == "fixture-declared-failure"
 
     session = switch_source(session, workspace, "synthetic-normal-v1")
+    session["playbackBySource"]["synthetic-normal-v1"] = visualizer.select(
+        session["playbackBySource"]["synthetic-normal-v1"], 1)
     session = switch_journey(session, "export")
     view = _view(workspace, session)
     exported = view["export"]
@@ -74,16 +78,20 @@ def test_acceptance_journey_select_replay_inspect_diagnose_export():
     assert exported["authority"]["acquisition"] is False
     assert exported["event"]["id"] == "demo-reading-002"
     assert exported["event"]["originalToken"] == "2.020"
+    assert exported["event"]["rawHex"] == "32 2e 30 32 30 20 4e 0d 0a"
+    assert exported["event"]["validationStatus"] == "accepted"
+    assert exported["analysisRecord"]["executionClaim"] == "NOT_CLAIMED"
 
 
 def test_acceptance_edge_states_stay_explicit_and_unfilled():
     empty = visualizer.synthetic_model("empty")
     assert empty["events"] == []
     assert visualizer.gauge_state(empty, None)["state"] == "empty"
-    assert all(row["fill"] is None for row in visualizer.status_meters(empty)
-               if row["id"] in {"completeness", "physical"})
+    assert all(row["fill"] is None for row in visualizer.status_meters(empty))
     assert empty["agentUse"]["confidenceAuthorizesAction"] is False
-    assert empty["agentUse"]["stages"][-2]["state"] == "NOT_AUTHORIZED"
+    empty_agent = {row["id"]: row["state"] for row in empty["agentUse"]["stages"]}
+    assert empty_agent["authorization"] == "NOT_AUTHORIZED"
+    assert empty_agent["execution"] == "NOT_RECORDED"
     assert visualizer.status_pills(empty)[-1]["code"] == "NA"
 
     malformed = visualizer.synthetic_model("malformed")
@@ -96,31 +104,34 @@ def test_acceptance_edge_states_stay_explicit_and_unfilled():
     stale = visualizer.synthetic_model("stale")
     assert stale["profile"]["calibrationApplicability"]["status"] == "REFUSED"
     assert stale["health"]["calibration"] == "REFERENCED"
-    assert visualizer.status_pills(stale)[1]["code"] is None
+    assert visualizer.status_pills(stale, stale["events"][1])[1]["code"] == "REF"
     assert visualizer.default_graph_focus(stale) == "calibration-review"
     stale_gauge = visualizer.gauge_state(stale, stale["events"][1])
     assert stale_gauge["display"] == "2.020"
     assert stale_gauge["range"] == [1.0, 4.0]
     assert stale_gauge["applicability"] == "REFUSED"
-    assert stale_gauge["needle"] is not None
+    assert stale_gauge["needle"] is None
+    assert stale_gauge["state"] == "range-not-applicable"
     assert stale_gauge["clamped"] is False
 
     interrupted = visualizer.synthetic_model("interrupted")
     gap = interrupted["events"][3]
     assert gap["status"] == "interrupted" and gap["value"] is None
-    assert visualizer.stage_inspection(interrupted, gap, "bytes")["status"] == "failed"
+    assert visualizer.stage_inspection(interrupted, gap, "bytes")["status"] == "fixture-declared-failure"
 
     denied = visualizer.synthetic_workspace()
     agent = denied["models"]["synthetic-normal-v1"]["agentUse"]
     states = {row["id"]: row["state"] for row in agent["stages"]}
     assert states["proposal"] == "NOT_RECORDED"
     assert states["checks"] == "NOT_RECORDED"
-    assert states["execution"] == "NOT_AUTHORIZED"
-    assert states["result"] == "RETAINED_ANALYSIS"
+    assert states["authorization"] == "NOT_AUTHORIZED"
+    assert states["execution"] == "NOT_RECORDED"
+    assert states["result"] == "RESULT_RECORD_AVAILABLE"
+    assert agent["records"]["executionReceiptId"] is None
     assert visualizer.STATUS_CODES["NA"].startswith("Not applicable")
 
 
-def test_rapid_source_switch_clears_inspectors_and_keeps_per_source_playback():
+def test_rapid_source_switch_clears_selection_and_inspectors():
     workspace = visualizer.synthetic_workspace()
     session = visualizer.initial_session(workspace)
     session["playbackBySource"]["synthetic-normal-v1"] = visualizer.select(
@@ -136,7 +147,7 @@ def test_rapid_source_switch_clears_inspectors_and_keeps_per_source_playback():
         assert view["graphNodeId"] is None
     session = switch_source(session, workspace, "synthetic-normal-v1")
     restored = _view(workspace, session)
-    assert restored["selectedEventId"] == "demo-reading-003"
+    assert restored["selectedEventId"] == "demo-reading-001"
     assert json.dumps(workspace["models"]["synthetic-normal-v1"]["events"]) == before
 
 

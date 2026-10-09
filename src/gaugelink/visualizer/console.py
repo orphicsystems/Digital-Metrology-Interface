@@ -5,6 +5,7 @@ Unknown completeness and physical qualification stay unfilled.
 """
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from .graph import neighborhood
@@ -35,7 +36,6 @@ def status_meters(model: dict[str, Any]) -> list[dict[str, Any]]:
     transport = health["transport"]
     completeness = health["dataCompleteness"]
     physical = health["physicalQualification"]
-    transport_known = transport in {"BOUNDED_STOP", "FAULT"}
     return [
         {
             "id": "transport",
@@ -44,9 +44,9 @@ def status_meters(model: dict[str, Any]) -> list[dict[str, Any]]:
             "value": transport,
             "kind": "state",
             "code": None,
-            "numerator": 1 if transport == "BOUNDED_STOP" else None,
-            "denominator": 1 if transport_known else None,
-            "fill": 1.0 if transport == "BOUNDED_STOP" else None,
+            "numerator": None,
+            "denominator": None,
+            "fill": None,
             "countNote": None,
             "explanation": ("Receive completed its declared bound. This is a transport "
                             "state, not completeness or physical qualification."
@@ -85,20 +85,24 @@ def status_meters(model: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def status_pills(model: dict[str, Any]) -> list[dict[str, Any]]:
+def status_pills(model: dict[str, Any], event: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     """Analysis, calibration, and agent-grant pills. Codes are labels, not scores."""
     analysis = model.get("analysis")
     health = model["health"]
     agent = model["agentUse"]
-    execution = next((row for row in agent["stages"] if row["id"] == "execution"),
+    execution = next((row for row in agent["stages"] if row["id"] == "authorization"),
                      {"state": "NOT_AUTHORIZED"})
     calibration = health["calibration"]
+    synthetic = model.get("source", {}).get("mode") == "synthetic"
     if analysis is not None:
         analysis_pill = {
-            "id": "analysis", "label": "Analysis", "code": None,
+            "id": "analysis", "label": "Analysis", "code": "NP" if synthetic else "REC",
             "value": health["analysis"],
-            "detail": analysis.get("label") or "Declared result is bound",
-            "explanation": "A retained result is present. This does not mean NCP ran in this session.",
+            "detail": ("Fixture declares result; NCP not executed" if synthetic else
+                       analysis.get("label") or "Result record is present"),
+            "explanation": ("Synthetic fixture result declaration. NCP was not executed." if synthetic else
+                            "A result record is available, but no NCP execution receipt is bound. "
+                            "This panel does not claim NCP ran."),
         }
     else:
         analysis_pill = {
@@ -107,20 +111,19 @@ def status_pills(model: dict[str, Any]) -> list[dict[str, Any]]:
             "detail": "Declared NCP result unavailable in this fixture",
             "explanation": STATUS_CODES["NP"],
         }
-    if calibration == "REFERENCED":
-        calibration_pill = {
-            "id": "calibration", "label": "Calibration", "code": None,
-            "value": calibration,
-            "detail": (model.get("profile") or {}).get("calibrationRef") or "Reference recorded",
-            "explanation": "A calibration reference is recorded. Applicability is a separate inspector.",
-        }
-    else:
-        calibration_pill = {
-            "id": "calibration", "label": "Calibration", "code": "UNK",
-            "value": calibration,
-            "detail": "No certificate bound",
-            "explanation": STATUS_CODES["UNK"],
-        }
+    applicability = indicated_applicability(model, event)
+    app_status = applicability.get("status")
+    code = {"APPLICABLE": "APP", "REFUSED": "REF", "DECLARED": "DECL"}.get(app_status, "UNK")
+    reasons = applicability.get("reasons") or []
+    detail = ((model.get("profile") or {}).get("calibrationRef")
+              or (reasons[0] if reasons else "Applicability not established"))
+    calibration_pill = {
+        "id": "calibration", "label": "Calibration", "code": code,
+        "value": app_status or calibration,
+        "detail": detail,
+        "explanation": ("Profile identity, applicability, and indicated-range status are inspected separately. "
+                        + (" ".join(str(reason) for reason in reasons) if reasons else STATUS_CODES["UNK"])),
+    }
     return [
         analysis_pill,
         calibration_pill,
@@ -140,7 +143,7 @@ def gauge_state(model: dict[str, Any], event: dict[str, Any] | None) -> dict[str
     bounds = applicability.get("validatedRange")
     has_range = (type(bounds) is list and len(bounds) == 2
                  and all(isinstance(item, (int, float)) and not isinstance(item, bool)
-                         for item in bounds))
+                         and math.isfinite(item) for item in bounds))
     channel = profile.get("channelId")
     quantity = profile.get("quantity") or "force"
     unit = None if event is None else event.get("unit")
@@ -149,6 +152,7 @@ def gauge_state(model: dict[str, Any], event: dict[str, Any] | None) -> dict[str
     base = {
         "quantity": quantity, "channel": channel, "unit": unit,
         "applicability": applicability.get("status"),
+        "rangeApplicable": False,
         "clamped": False, "fabricatedRange": False,
     }
     if event is None:
@@ -156,7 +160,9 @@ def gauge_state(model: dict[str, Any], event: dict[str, Any] | None) -> dict[str
                 "parsedValue": None, "range": None, "needle": None,
                 "reason": "NO DATA"}
     token = event.get("originalToken")
-    value = event.get("value") if type(event.get("value")) is float else None
+    raw_value = event.get("value")
+    value = (raw_value if isinstance(raw_value, (int, float))
+             and not isinstance(raw_value, bool) and math.isfinite(raw_value) else None)
     display = token if token is not None else "—"
     if value is None or event["status"] in {"rejected", "interrupted"}:
         state = "invalid" if event["status"] in {"rejected", "interrupted"} else "unknown"
@@ -168,10 +174,20 @@ def gauge_state(model: dict[str, Any], event: dict[str, Any] | None) -> dict[str
                 "parsedValue": value, "range": None, "needle": None,
                 "reason": "No declared validated range. The needle is not placed."}
     low, high = float(bounds[0]), float(bounds[1])
-    if low == high:
+    if low >= high:
         return {**base, "state": "no-declared-range", "token": token, "display": display,
                 "parsedValue": value, "range": [low, high], "needle": None,
                 "reason": "Declared range has no span. The needle is not placed."}
+    profile_status = (profile.get("calibrationApplicability") or {}).get("status")
+    range_is_applicable = (profile_status == "APPLICABLE"
+                           or (model.get("source", {}).get("mode") == "synthetic"
+                               and profile_status == "DECLARED"))
+    if not range_is_applicable:
+        return {**base, "state": "range-not-applicable", "token": token, "display": display,
+                "parsedValue": value, "range": [low, high], "needle": None,
+                "reason": ("Calibration applicability is refused." if applicability.get("status") == "REFUSED"
+                           else "Range is not established as applicable. The needle is not placed.")}
+    base["rangeApplicable"] = True
     if not (low <= value <= high):
         return {**base, "state": "out-of-range", "token": token, "display": display,
                 "parsedValue": value, "range": [low, high], "needle": None,
@@ -234,7 +250,9 @@ def _stage_fields(model: dict[str, Any], event: dict[str, Any], stage_id: str
                  _pair("Transformation", analysis.get("transformation"))],
                 [_pair("Result id", analysis.get("id")),
                  _pair("Algorithm", analysis.get("algorithmVersion")),
-                 _pair("Audit", analysis.get("audit"))])
+                 _pair("Audit", analysis.get("audit")),
+                 _pair("Execution receipt", (analysis.get("executionReceipt") or {}).get("id")
+                       if isinstance(analysis.get("executionReceipt"), dict) else "NOT_RECORDED")])
     return ([_pair("Selected event", event["id"]),
              _pair("Analysis link", ", ".join(event.get("analysisResultIds") or []) or "None")],
             [_pair("Inspection", "Read-only projection")],
@@ -273,26 +291,39 @@ def stage_inspection(model: dict[str, Any], event: dict[str, Any] | None,
         explanation = "Rejected events stay in the trace. No sample is invented."
     elif stage_id == "analysis":
         if analysis is None:
-            status, failure = "unavailable", "NCP was not executed. No analysis receipt is bound."
+            status, failure = "not-performed", "No NCP execution receipt is bound."
             explanation = STATUS_CODES["NP"]
         elif not linked:
             status, failure = "skipped", "Selected event is not a source of the retained result."
             explanation = "Analysis is present on the source, but this event is not linked."
         else:
-            status, explanation = "completed", "Selected event contributes to the retained result."
+            status, failure = "not-performed", "A result record exists, but no NCP execution receipt is bound."
+            explanation = ("The event contributes to this declared result record. Execution is not claimed "
+                           "without a receipt.")
     elif stage_id == "report":
-        if analysis is None and not on_path:
-            status, failure = "unavailable", "No retained report is bound."
-            explanation = "Inspection continues. Missing NCP integration stays visible."
+        if analysis is None:
+            status, failure = "unavailable", "No result or report evidence is bound."
+            explanation = "Inspection continues. Missing analysis and report evidence stay visible."
         elif on_path:
-            status, explanation = "completed", "Read-only inspection of retained records."
+            if model.get("source", {}).get("mode") == "synthetic":
+                status = "fixture-declared"
+                explanation = "Synthetic fixture declares this report path; it is not evidence of a physical run."
+            else:
+                status, explanation = "completed", "Read-only inspection of retained records."
         else:
             status = "skipped"
     elif on_path:
-        status = "completed"
-        explanation = "This stage is on the selected event’s evidenced path."
+        if model.get("source", {}).get("mode") == "synthetic":
+            status = "fixture-declared"
+            explanation = "Synthetic fixture declares this path; it is not evidence of a physical run."
+        else:
+            status = "completed"
+            explanation = "This stage is on the selected event’s evidenced path."
     elif event["status"] in {"rejected", "interrupted", "unlinked"}:
         explanation = "Earlier failure or missing link skipped this stage."
+    if model.get("source", {}).get("mode") == "synthetic" and status == "failed":
+        status = "fixture-declared-failure"
+        explanation = "Synthetic fault fixture declares this failure; retained observations were not changed."
     inputs, outputs, identifiers = _stage_fields(model, event, stage_id)
     return {
         "id": stage_id, "label": meta["label"], "detail": meta["detail"],
@@ -354,6 +385,7 @@ def authoritative_selection(model: dict[str, Any], playback: dict[str, Any],
     start, end = view["trace"]["start"], view["trace"]["end"]
     return {
         "sourceId": model["source"]["runId"],
+        "sessionId": model["source"]["runId"],
         "sourceMode": model["source"]["mode"],
         "eventId": None if event is None else event["id"],
         "channel": (model.get("profile") or {}).get("channelId"),

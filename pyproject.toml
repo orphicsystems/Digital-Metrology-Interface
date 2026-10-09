@@ -19,4 +19,4 @@ gaugelink = "gaugelink.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-gaugelink = ["product.json", "fixtures/*.json", "fixtures/*.jsonl", "fixtures/*.csv", "fixtures/*.txt", "visualizer/*.js", "visualizer/*.html"]
+gaugelink = ["product.json", "fixtures/*.json", "fixtures/*.jsonl", "fixtures/*.csv", "fixtures/*.txt", "visualizer/*.js", "visualizer/*.html", "visualizer/assets/fonts/*.woff2", "visualizer/assets/fonts/*.txt"]

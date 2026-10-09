@@ -133,6 +133,10 @@ def test_export_package_is_not_a_new_ledger():
     assert selected["graph"]["recomputed"] is False
     assert whole["eventCount"] == 4
     assert "demo-reading-001" in whole["eventIds"]
+    assert len(whole["events"]) == 4
+    assert whole["events"][1]["rawHex"] == "32 2e 30 32 30 20 4e 0d 0a"
+    assert whole["events"][1]["validationStatus"] == "accepted"
+    assert whole["analysisRecord"]["executionClaim"] == "NOT_CLAIMED"
 
 
 def test_workspace_page_keeps_acquisition_held_and_exports_from_cli(tmp_path):

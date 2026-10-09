@@ -29,8 +29,9 @@ AGENT_STAGES = (
     ("evidence", "Evidence selected"),
     ("proposal", "Operation proposed"),
     ("checks", "Deterministic checks"),
-    ("execution", "Permitted execution"),
-    ("result", "Result and provenance"),
+    ("authorization", "Permission grant"),
+    ("execution", "Execution receipt"),
+    ("result", "Retained result record"),
 )
 
 
@@ -190,18 +191,28 @@ def _diagnostics(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
             for row in events if row["status"] in DIAGNOSTIC_STATUSES or row["error"] is not None]
 
 
-def _agent_use(events: list[dict[str, Any]], analysis: dict[str, Any] | None) -> dict[str, Any]:
+def _agent_use(events: list[dict[str, Any]], analysis: dict[str, Any] | None, *, mode: str) -> dict[str, Any]:
     return {
         "status": "NOT_RECORDED",
-        "reason": "No retained agent request, authorization, budget, or execution trace",
+        "reason": "No retained agent request, checks receipt, permission grant, or execution receipt",
         "confidenceAuthorizesAction": False,
+        "records": {
+            "proposalId": None,
+            "checksReceiptId": None,
+            "permissionGrantId": None,
+            "executionReceiptId": None,
+            "retainedResultId": None if analysis is None else analysis.get("id"),
+            "retainedResultKind": ("SYNTHETIC_FIXTURE_DECLARATION" if analysis and mode == "synthetic"
+                                   else "RETAINED_ANALYSIS_RECORD" if analysis else "UNAVAILABLE"),
+        },
         "stages": [
             {"id": "evidence", "label": "Evidence selected", "state": "AVAILABLE" if events else "EMPTY"},
             {"id": "proposal", "label": "Operation proposed", "state": "NOT_RECORDED"},
             {"id": "checks", "label": "Deterministic checks", "state": "NOT_RECORDED"},
-            {"id": "execution", "label": "Permitted execution", "state": "NOT_AUTHORIZED"},
-            {"id": "result", "label": "Result and provenance",
-             "state": "RETAINED_ANALYSIS" if analysis else "UNAVAILABLE"},
+            {"id": "authorization", "label": "Permission grant", "state": "NOT_AUTHORIZED"},
+            {"id": "execution", "label": "Execution receipt", "state": "NOT_RECORDED"},
+            {"id": "result", "label": "Retained result record",
+             "state": "RESULT_RECORD_AVAILABLE" if analysis else "UNAVAILABLE"},
         ],
     }
 
@@ -285,7 +296,7 @@ def _model(*, mode: str, scenario: str | None, run_id: str, manifest_id: str | N
         "events": events, "diagnostics": _diagnostics(events), "analysis": analysis, "profile": profile,
         "graph": _provenance_graph(events, analysis, profile, mode=mode, scenario=scenario,
                                   ncp_native=ncp_native),
-        "agentUse": _agent_use(events, analysis),
+        "agentUse": _agent_use(events, analysis, mode=mode),
         "health": {"transport": transport,
                    "dataQuality": _data_quality(events, status, profile),
                    "dataCompleteness": "NOT_ESTABLISHED" if events else "NO_DATA",

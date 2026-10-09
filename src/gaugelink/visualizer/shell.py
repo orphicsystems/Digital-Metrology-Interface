@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+import base64
 import json
 import os
 from importlib.resources import files
@@ -29,7 +30,8 @@ COMPONENTS = (
      "states": ["ready", "empty", "unavailable"]},
     {"id": "primary-measurement", "reads": ["selection", "profile", "analysis.uncertainty"], "writes": [],
      "anatomy": ["quantity", "channel", "original token", "unit", "declared-range gauge"],
-     "states": ["ready", "empty", "unknown", "invalid", "out-of-range", "no-declared-range"]},
+     "states": ["ready", "empty", "unknown", "invalid", "out-of-range", "no-declared-range",
+                "range-not-applicable"]},
     {"id": "measurement-trace", "reads": ["events", "playback"], "writes": ["selection"],
      "anatomy": ["windowed series", "selected point", "gap"],
      "states": ["ready", "empty", "interrupted"]},
@@ -38,7 +40,8 @@ COMPONENTS = (
      "states": ["ready", "empty", "selected"]},
     {"id": "processing-map", "reads": ["stages", "selection.pipelineStageIds"], "writes": ["stageId"],
      "anatomy": ["logical stage", "selected path", "stage inspector"],
-     "states": ["ready", "no-selection", "completed", "failed", "skipped", "unavailable"]},
+     "states": ["ready", "no-selection", "completed", "failed", "fixture-declared-failure",
+                "fixture-declared", "skipped", "not-performed", "unavailable"]},
     {"id": "dependency-graph", "reads": ["graph", "selection.graphReveal", "selection.reviewImpact"],
      "writes": ["graphFocus"],
      "anatomy": ["raw source", "correction profile", "covariance", "analysis", "claims", "review impact"],
@@ -134,9 +137,10 @@ def component_inventory() -> dict[str, Any]:
             "fonts": {
                 "source": "named SIL OFL faces with system fallbacks",
                 "license": "SIL Open Font License 1.1",
-                "bundled": False,
+                "bundled": True,
                 "remote": False,
                 "faces": ["Orbitron", "IBM Plex Mono", "Space Grotesk"],
+                "delivery": "Licensed WOFF2 assets embedded in the offline page",
             },
             "note": "Visual language from GaugeLink Console; inventory mapping from GaugeLink Workspace",
         },
@@ -157,7 +161,7 @@ def component_inventory() -> dict[str, Any]:
             "status": "ESTABLISHED",
             "direction": "Purpose-built digital instrument with Y2K display typography",
             "forbiddenNow": ["generic SaaS card grid", "unrelated cyberpunk effects",
-                             "bundled font files", "live-looking ornamental needles"],
+                             "decorative unknown percentages", "needles without an applicable range"],
         },
     }
 
@@ -178,6 +182,17 @@ def render_workspace(workspace: dict[str, Any]) -> bytes:
     validate_workspace(workspace)
     replay = files("gaugelink.visualizer").joinpath("replay.js").read_text(encoding="utf-8")
     page_template = files("gaugelink.visualizer").joinpath("console_page.html").read_text(encoding="utf-8")
+    fonts = files("gaugelink.visualizer").joinpath("assets", "fonts")
+    font_tokens = {
+        "__FONT_ORBITRON__": "orbitron-latin.woff2",
+        "__FONT_SPACE__": "space-grotesk-latin.woff2",
+        "__FONT_IBM400__": "ibm-plex-mono-400.woff2",
+        "__FONT_IBM500__": "ibm-plex-mono-500.woff2",
+        "__FONT_IBM600__": "ibm-plex-mono-600.woff2",
+    }
+    for token, filename in font_tokens.items():
+        encoded = base64.b64encode(fonts.joinpath(filename).read_bytes()).decode("ascii")
+        page_template = page_template.replace(token, f"data:font/woff2;base64,{encoded}")
     selected = workspace["models"].get(workspace["selectedSourceId"])
     title = "GaugeLink — instrument workspace"
     if selected is not None:

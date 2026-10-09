@@ -245,19 +245,55 @@ def evidence_export(model: dict[str, Any], view: dict[str, Any], *,
             "reviewRequired": bool((model.get("graph") or {}).get("reviewRequired")),
             "ncpArtifactGraph": (model.get("graph") or {}).get("ncpArtifactGraph"),
         },
+        "profile": {
+            "instrument": (model.get("profile") or {}).get("instrument"),
+            "configurationId": (model.get("profile") or {}).get("configurationId"),
+            "channelId": (model.get("profile") or {}).get("channelId"),
+            "quantity": (model.get("profile") or {}).get("quantity"),
+            "unit": (model.get("profile") or {}).get("unit"),
+            "calibrationRef": (model.get("profile") or {}).get("calibrationRef"),
+            "calibrationApplicability": (model.get("profile") or {}).get("calibrationApplicability"),
+        },
+        "analysisRecord": None if analysis is None else {
+            "id": analysis.get("id"), "value": analysis.get("value"),
+            "unit": analysis.get("unit"),
+            "sourceEventIds": list(analysis.get("sourceEventIds") or []),
+            "transformation": analysis.get("transformation"),
+            "algorithmVersion": analysis.get("algorithmVersion"),
+            "uncertainty": analysis.get("uncertainty"),
+            "audit": analysis.get("audit"),
+            "executionReceiptId": None,
+            "executionClaim": "NOT_CLAIMED",
+        },
         "health": model["health"],
         "note": "Projection export. Not a new evidence store or analysis execution.",
     }
-    if scope == "selected-event":
-        payload["event"] = None if event is None else {
-            "id": event["id"], "status": event["status"], "originalToken": event.get("originalToken"),
-            "unit": event.get("unit"), "byteCount": event.get("byteCount"),
-            "recordedTime": event.get("recordedTime"), "timestampOrigin": event.get("timestampOrigin"),
-            "sourceLink": event.get("sourceLink"), "qualityFlags": list(event.get("qualityFlags") or []),
+    def evidence_row(row: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "id": row["id"], "sequenceIndex": row.get("index"),
+            "status": row["status"], "validationStatus": row["status"],
+            "originalToken": row.get("originalToken"),
+            "originalTokenSource": row.get("originalTokenSource"),
+            "parsedValue": row.get("value"), "unit": row.get("unit"),
+            "displayPrecisionDigits": row.get("displayPrecisionDigits"),
+            "instrumentResolution": row.get("instrumentResolution"),
+            "byteCount": row.get("byteCount"), "rawHex": row.get("rawHex"),
+            "rawText": row.get("rawText"), "recordedTick": row.get("recordedTick"),
+            "recordedTime": row.get("recordedTime"),
+            "timestampOrigin": row.get("timestampOrigin"),
+            "sensorTime": row.get("acquisitionTime"),
+            "sourceLink": row.get("sourceLink"),
+            "qualityFlags": list(row.get("qualityFlags") or []),
+            "failureReason": row.get("error"),
+            "analysisResultIds": list(row.get("analysisResultIds") or []),
+            "processingPath": list(row.get("path") or []),
         }
+    if scope == "selected-event":
+        payload["event"] = None if event is None else evidence_row(event)
     else:
         payload["eventIds"] = [row["id"] for row in model["events"]]
         payload["eventCount"] = len(model["events"])
+        payload["events"] = [evidence_row(row) for row in model["events"]]
     return payload
 
 
@@ -282,14 +318,21 @@ def initial_session(workspace: dict[str, Any]) -> dict[str, Any]:
 
 
 def switch_source(session: dict[str, Any], workspace: dict[str, Any], source_id: str) -> dict[str, Any]:
+    fresh_playback = {
+        key: initial_playback(len(model["events"]),
+                              visible_limit=model["rendering"]["visibleWindow"])
+        for key, model in workspace["models"].items()
+    }
     failed = {row["id"]: row for row in workspace.get("failedSources", [])}
     if source_id in failed:
         return {**session, "sourceId": source_id, "graphFocus": "selection",
                 "stageId": None, "graphNodeId": None, "inspector": None,
+                "playbackBySource": fresh_playback,
                 "loadError": failed[source_id]["unavailableReason"]}
     if source_id not in workspace["models"]:
         raise ValueError("Unknown workspace source")
-    return {**session, "sourceId": source_id, "loadError": None,
+    return {**session, "sourceId": source_id, "playbackBySource": fresh_playback,
+            "loadError": None,
             "stageId": None, "graphNodeId": None, "inspector": None,
             "graphFocus": default_graph_focus(workspace["models"][source_id])}
 

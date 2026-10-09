@@ -92,7 +92,10 @@ def test_selection_synchronizes_views_without_mutating_evidence():
     assert json.dumps(model["events"]) == before
     assert [row["kind"] for row in model["diagnostics"]] == ["interrupted", "recovered"]
     assert model["agentUse"]["confidenceAuthorizesAction"] is False
-    assert model["agentUse"]["stages"][-2]["state"] == "NOT_AUTHORIZED"
+    agent_stages = {row["id"]: row["state"] for row in model["agentUse"]["stages"]}
+    assert agent_stages["authorization"] == "NOT_AUTHORIZED"
+    assert agent_stages["execution"] == "NOT_RECORDED"
+    assert model["agentUse"]["records"]["executionReceiptId"] is None
 
 
 def test_checked_in_samples_match_the_deterministic_models():

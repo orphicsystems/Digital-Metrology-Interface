@@ -14,8 +14,9 @@ MIN_WINDOW = 12
 def initial_playback(event_count: int, *, visible_limit: int = 240) -> dict[str, Any]:
     if event_count < 0 or visible_limit < MIN_WINDOW:
         raise ValueError("Invalid playback bounds")
-    return {"index": 0, "playing": False, "windowSize": min(visible_limit, max(event_count, MIN_WINDOW)),
-            "eventCount": event_count, "visibleLimit": visible_limit}
+    return {"index": 0, "playing": False, "windowSize": min(visible_limit, event_count),
+            "eventCount": event_count, "visibleLimit": event_count,
+            "displayLimit": visible_limit}
 
 
 def visible_bounds(playback: dict[str, Any]) -> tuple[int, int]:
@@ -39,7 +40,9 @@ def advance(playback: dict[str, Any]) -> dict[str, Any]:
     """Move one illustrative step. Reaching the end stops playback."""
     if playback["eventCount"] == 0 or playback["index"] >= playback["eventCount"] - 1:
         return {**playback, "playing": False}
-    return {**playback, "index": playback["index"] + 1, "playing": True}
+    index = playback["index"] + 1
+    return {**playback, "index": index,
+            "playing": index < playback["eventCount"] - 1}
 
 
 def toggle_play(playback: dict[str, Any]) -> dict[str, Any]:
@@ -48,7 +51,7 @@ def toggle_play(playback: dict[str, Any]) -> dict[str, Any]:
     if playback["playing"]:
         return {**playback, "playing": False}
     if playback["index"] >= playback["eventCount"] - 1:
-        playback = select(playback, 0)
+        return {**playback, "playing": False}
     return {**playback, "playing": True}
 
 
@@ -56,7 +59,7 @@ def zoom(playback: dict[str, Any], direction: str) -> dict[str, Any]:
     size = playback["windowSize"]
     limit = playback["visibleLimit"]
     if direction == "in":
-        size = max(MIN_WINDOW, math.floor(size / 1.6))
+        size = min(limit, max(MIN_WINDOW, math.floor(size / 1.6)))
     elif direction == "out":
         size = min(limit, math.ceil(size * 1.6))
     else:
@@ -65,8 +68,8 @@ def zoom(playback: dict[str, Any], direction: str) -> dict[str, Any]:
 
 
 def reset_zoom(playback: dict[str, Any]) -> dict[str, Any]:
-    """Restore the display window to the retained visible limit. Records stay unchanged."""
-    return {**playback, "windowSize": playback["visibleLimit"]}
+    """Restore the display window to the full event range. Records stay unchanged."""
+    return {**playback, "windowSize": playback["eventCount"]}
 
 
 def project_selection(model: dict[str, Any], playback: dict[str, Any]) -> dict[str, Any]:

@@ -20,4 +20,27 @@ const model = {events: [{id: "a", path: ["bytes"]}, {id: "b", path: ["analysis"]
 const projected = replay.projectSelection(model, replay.selectPlayback(replay.initialPlayback(2, 240), 1));
 if (projected.selectedEventId !== "b" || projected.analysisLink !== true || projected.agentExecution !== "NOT_RECORDED" || projected.sourceMutated !== false)
   throw new Error("Selection projection mismatch");
+const samples = JSON.parse(fs.readFileSync(path.join(__dirname, "../src/gaugelink/fixtures/visualizer-samples.json"), "utf8"));
+const normal = replay.gaugeState(samples.normal, samples.normal.events[1]);
+if (normal.state !== "no-declared-range" || normal.needle !== null || normal.display !== "2.020")
+  throw new Error("A gauge position requires an evidenced range");
+const outOfRange = replay.gaugeState(samples["out-of-range"], samples["out-of-range"].events[2]);
+if (outOfRange.state !== "out-of-range" || outOfRange.needle !== null || samples["out-of-range"].events[2].value !== 8)
+  throw new Error("Out-of-range values must remain exact and must not be clamped");
+const stale = replay.gaugeState(samples.stale, samples.stale.events[0]);
+if (stale.state !== "range-not-applicable" || stale.needle !== null || stale.rangeApplicable !== false)
+  throw new Error("A refused calibration range must not drive the gauge");
+let replayWindow = replay.initialPlayback(500, 240);
+replayWindow = replay.zoomPlayback(replayWindow, "in");
+replayWindow = replay.resetZoom(replayWindow);
+if (replayWindow.windowSize !== 500 || replayWindow.visibleLimit !== 500 || replayWindow.displayLimit !== 240)
+  throw new Error("Full-event-range reset mismatch");
+let atEnd = replay.selectPlayback(replay.initialPlayback(3, 240), 2);
+if (replay.togglePlay(atEnd).playing) throw new Error("Play must not restart at the last event");
+let fromStart = replay.togglePlay(replay.initialPlayback(3, 240));
+fromStart = replay.advancePlayback(fromStart);
+fromStart = replay.selectPlayback(fromStart, 1);
+fromStart = replay.advancePlayback(fromStart);
+if (fromStart.index !== 2 || fromStart.playing)
+  throw new Error("Playback must stop on the last event");
 console.log("replay contract: PASS");

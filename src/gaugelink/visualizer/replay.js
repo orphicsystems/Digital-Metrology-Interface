@@ -4,8 +4,8 @@ const MIN_WINDOW = 12;
 function copy(state) { return Object.assign({}, state); }
 function initialPlayback(eventCount, visibleLimit) {
   if (eventCount < 0 || visibleLimit < MIN_WINDOW) throw new Error("Invalid playback bounds");
-  return { index: 0, playing: false, windowSize: Math.min(visibleLimit, Math.max(eventCount, MIN_WINDOW)),
-           eventCount: eventCount, visibleLimit: visibleLimit };
+  return { index: 0, playing: false, windowSize: Math.min(visibleLimit, eventCount),
+           eventCount: eventCount, visibleLimit: eventCount, displayLimit: visibleLimit };
 }
 function visibleBounds(playback) {
   const count = playback.eventCount, window = playback.windowSize;
@@ -21,23 +21,49 @@ function selectPlayback(playback, index) {
 function advancePlayback(playback) {
   if (playback.eventCount === 0 || playback.index >= playback.eventCount - 1)
     return Object.assign(copy(playback), { playing: false });
-  return Object.assign(copy(playback), { index: playback.index + 1, playing: true });
+  const index = playback.index + 1;
+  return Object.assign(copy(playback), { index, playing: index < playback.eventCount - 1 });
 }
 function togglePlay(playback) {
   if (playback.eventCount === 0) return Object.assign(copy(playback), { playing: false });
   if (playback.playing) return Object.assign(copy(playback), { playing: false });
-  const next = playback.index >= playback.eventCount - 1 ? selectPlayback(playback, 0) : playback;
-  return Object.assign(copy(next), { playing: true });
+  if (playback.index >= playback.eventCount - 1) return Object.assign(copy(playback), { playing: false });
+  return Object.assign(copy(playback), { playing: true });
 }
 function zoomPlayback(playback, direction) {
   let size = playback.windowSize;
-  if (direction === "in") size = Math.max(MIN_WINDOW, Math.floor(size / 1.6));
+  if (direction === "in") size = Math.min(playback.visibleLimit, Math.max(MIN_WINDOW, Math.floor(size / 1.6)));
   else if (direction === "out") size = Math.min(playback.visibleLimit, Math.ceil(size * 1.6));
   else throw new Error("Zoom direction must be in or out");
   return Object.assign(copy(playback), { windowSize: size });
 }
 function resetZoom(playback) {
   return Object.assign(copy(playback), { windowSize: playback.visibleLimit });
+}
+function traceDisplayIndices(events, start, end, selectedIndex, limit) {
+  const valid = event => Number.isFinite(event.value) && (event.status === "accepted" || event.status === "recovered");
+  const all = Array.from({length: Math.max(0, end - start)}, (_, offset) => start + offset);
+  const invalid = all.filter(index => !valid(events[index]));
+  const even = (items, count) => {
+    if (count <= 0 || !items.length) return [];
+    if (items.length <= count) return items.slice();
+    if (count === 1) return [items[Math.floor((items.length - 1) / 2)]];
+    return Array.from({length: count}, (_, index) => items[Math.round(index * (items.length - 1) / (count - 1))]);
+  };
+  if (all.length <= limit) return all;
+  const invalidKeep = even(invalid, Math.min(invalid.length, Math.floor(limit * 0.35)));
+  const chosen = new Set(invalidKeep);
+  if (selectedIndex != null && selectedIndex >= start && selectedIndex < end) chosen.add(selectedIndex);
+  const validRows = all.filter(index => valid(events[index]) && !chosen.has(index));
+  even(validRows, Math.max(0, limit - chosen.size)).forEach(index => chosen.add(index));
+  let picked = [...chosen].sort((left, right) => left - right);
+  if (picked.length > limit) {
+    const fixed = new Set(invalidKeep);
+    if (selectedIndex != null && selectedIndex >= start && selectedIndex < end) fixed.add(selectedIndex);
+    even(picked.filter(index => !fixed.has(index)), Math.max(0, limit - fixed.size)).forEach(index => fixed.add(index));
+    picked = [...fixed].sort((left, right) => left - right);
+  }
+  return picked;
 }
 function eventNodeId(eventId) { return eventId == null ? null : `raw:${eventId}`; }
 function analysisNodeId(analysis) {
@@ -236,7 +262,8 @@ function evidenceExport(model, view, scope) {
     source: {
       mode: model.source.mode, kind: sourceKind(model), live: false,
       runId: model.source.runId, manifestId: model.source.manifestId || null,
-      scenario: model.source.scenario || null
+      scenario: model.source.scenario || null,
+      label: model.source.mode === "retained" ? "REPLAY · retained run · not live" : "SIMULATION · not live"
     },
     identifiers: {
       runId: model.source.runId, manifestId: model.source.manifestId || null,
@@ -255,19 +282,42 @@ function evidenceExport(model, view, scope) {
       reviewRequired: !!(model.graph && model.graph.reviewRequired),
       ncpArtifactGraph: model.graph ? model.graph.ncpArtifactGraph : null
     },
+    profile: {
+      instrument: model.profile && model.profile.instrument,
+      configurationId: model.profile && model.profile.configurationId,
+      channelId: model.profile && model.profile.channelId,
+      quantity: model.profile && model.profile.quantity,
+      unit: model.profile && model.profile.unit,
+      calibrationRef: model.profile && model.profile.calibrationRef,
+      calibrationApplicability: model.profile && model.profile.calibrationApplicability
+    },
+    analysisRecord: !analysis ? null : {
+      id: analysis.id, value: analysis.value, unit: analysis.unit,
+      sourceEventIds: (analysis.sourceEventIds || []).slice(),
+      transformation: analysis.transformation, algorithmVersion: analysis.algorithmVersion,
+      uncertainty: analysis.uncertainty, audit: analysis.audit,
+      executionReceiptId: null, executionClaim: "NOT_CLAIMED"
+    },
     health: model.health,
     note: "Projection export. Not a new evidence store or analysis execution."
   };
+  const evidenceRow = row => ({
+    id: row.id, sequenceIndex: row.index, status: row.status, validationStatus: row.status,
+    originalToken: row.originalToken, originalTokenSource: row.originalTokenSource,
+    parsedValue: row.value, unit: row.unit, displayPrecisionDigits: row.displayPrecisionDigits,
+    instrumentResolution: row.instrumentResolution, byteCount: row.byteCount,
+    rawHex: row.rawHex, rawText: row.rawText, recordedTick: row.recordedTick,
+    recordedTime: row.recordedTime, timestampOrigin: row.timestampOrigin,
+    sensorTime: row.acquisitionTime, sourceLink: row.sourceLink,
+    qualityFlags: (row.qualityFlags || []).slice(), failureReason: row.error,
+    analysisResultIds: (row.analysisResultIds || []).slice(), processingPath: (row.path || []).slice()
+  });
   if (scope === "selected-event") {
-    payload.event = event ? {
-      id: event.id, status: event.status, originalToken: event.originalToken,
-      unit: event.unit, byteCount: event.byteCount, recordedTime: event.recordedTime,
-      timestampOrigin: event.timestampOrigin, sourceLink: event.sourceLink,
-      qualityFlags: event.qualityFlags || []
-    } : null;
+    payload.event = event ? evidenceRow(event) : null;
   } else {
     payload.eventIds = model.events.map(row => row.id);
     payload.eventCount = model.events.length;
+    payload.events = model.events.map(evidenceRow);
   }
   return payload;
 }
@@ -285,9 +335,7 @@ function statusMeters(model) {
     {
       id: "transport", label: "Transport", detail: "Bounded receive · no transmit",
       value: transport, kind: "state", code: null,
-      numerator: transport === "BOUNDED_STOP" ? 1 : null,
-      denominator: (transport === "BOUNDED_STOP" || transport === "FAULT") ? 1 : null,
-      fill: transport === "BOUNDED_STOP" ? 1 : null, countNote: null,
+      numerator: null, denominator: null, fill: null, countNote: null,
       explanation: transport === "BOUNDED_STOP"
         ? "Receive completed its declared bound. This is a transport state, not completeness or physical qualification."
         : "Transport is a receive-path state. It is not a measured percentage."
@@ -307,21 +355,24 @@ function statusMeters(model) {
     }
   ];
 }
-function statusPills(model) {
+function statusPills(model, event) {
   const analysis = model.analysis, health = model.health, agent = model.agentUse;
-  const execution = (agent.stages || []).find(row => row.id === "execution") || {state: "NOT_AUTHORIZED"};
+  const execution = (agent.stages || []).find(row => row.id === "authorization") || {state: "NOT_AUTHORIZED"};
+  const synthetic = model.source && model.source.mode === "synthetic";
   const analysisPill = analysis
-    ? {id: "analysis", label: "Analysis", code: null, value: health.analysis,
-       detail: analysis.label || "Declared result is bound",
-       explanation: "A retained result is present. This does not mean NCP ran in this session."}
+    ? {id: "analysis", label: "Analysis", code: synthetic ? "NP" : "REC", value: health.analysis,
+       detail: synthetic ? "Fixture declares result; NCP not executed" : (analysis.label || "Result record is present"),
+       explanation: synthetic ? "Synthetic fixture result declaration. NCP was not executed." : "A result record is available, but no NCP execution receipt is bound. This panel does not claim NCP ran."}
     : {id: "analysis", label: "Analysis", code: "NP", value: health.analysis,
        detail: "Declared NCP result unavailable in this fixture", explanation: STATUS_CODES.NP};
-  const calibrationPill = health.calibration === "REFERENCED"
-    ? {id: "calibration", label: "Calibration", code: null, value: health.calibration,
-       detail: (model.profile && model.profile.calibrationRef) || "Reference recorded",
-       explanation: "A calibration reference is recorded. Applicability is a separate inspector."}
-    : {id: "calibration", label: "Calibration", code: "UNK", value: health.calibration,
-       detail: "No certificate bound", explanation: STATUS_CODES.UNK};
+  const applicability = indicatedApplicability(model, event);
+  const status = applicability.status;
+  const code = ({APPLICABLE: "APP", REFUSED: "REF", DECLARED: "DECL"})[status] || "UNK";
+  const reasons = applicability.reasons || [];
+  const calibrationPill = {id: "calibration", label: "Calibration", code,
+    value: status || health.calibration,
+    detail: (model.profile && model.profile.calibrationRef) || reasons[0] || "Applicability not established",
+    explanation: "Profile identity, applicability, and indicated-range status are inspected separately. " + (reasons.join(" ") || STATUS_CODES.UNK)};
   return [analysisPill, calibrationPill, {
     id: "agent", label: "Agent grant", code: "NA", value: execution.state || "NOT_AUTHORIZED",
     detail: agent.reason || "Proposal not recorded",
@@ -336,7 +387,7 @@ function gaugeState(model, event) {
   const base = {
     quantity: profile.quantity || "force", channel: profile.channelId,
     unit: event && event.unit != null ? event.unit : profile.unit,
-    applicability: applicability.status, clamped: false, fabricatedRange: false
+    applicability: applicability.status, rangeApplicable: false, clamped: false, fabricatedRange: false
   };
   if (!event) return Object.assign({state: "empty", token: null, display: "—", parsedValue: null, range: null, needle: null, reason: "NO DATA"}, base);
   const token = event.originalToken;
@@ -354,10 +405,19 @@ function gaugeState(model, event) {
     reason: "No declared validated range. The needle is not placed."
   }, base);
   const low = bounds[0], high = bounds[1];
-  if (low === high) return Object.assign({
+  if (low >= high) return Object.assign({
     state: "no-declared-range", token, display, parsedValue: value, range: [low, high], needle: null,
     reason: "Declared range has no span. The needle is not placed."
   }, base);
+  const profileStatus = profile.calibrationApplicability && profile.calibrationApplicability.status;
+  const rangeIsApplicable = profileStatus === "APPLICABLE"
+    || (model.source && model.source.mode === "synthetic" && profileStatus === "DECLARED");
+  if (!rangeIsApplicable) return Object.assign({
+    state: "range-not-applicable", token, display, parsedValue: value, range: [low, high], needle: null,
+    reason: applicability.status === "REFUSED" ? "Calibration applicability is refused."
+      : "Range is not established as applicable. The needle is not placed."
+  }, base);
+  base.rangeApplicable = true;
   if (value < low || value > high) return Object.assign({
     state: "out-of-range", token, display, parsedValue: value, range: [low, high], needle: null,
     reason: "Indicated force is outside the validated range"
@@ -411,7 +471,9 @@ function stageFields(model, event, stageId) {
       inputs: [row("Source event ids", (analysis.sourceEventIds || []).join(", "))],
       outputs: [row("Result", analysis.value), row("Unit", analysis.unit),
                 row("Uncertainty", analysis.uncertainty), row("Transformation", analysis.transformation)],
-      identifiers: [row("Result id", analysis.id), row("Algorithm", analysis.algorithmVersion), row("Audit", analysis.audit)]
+      identifiers: [row("Result id", analysis.id), row("Algorithm", analysis.algorithmVersion),
+                    row("Audit", analysis.audit),
+                    row("Execution receipt", analysis.executionReceipt && analysis.executionReceipt.id || "NOT_RECORDED")]
     };
   }
   return {
@@ -444,22 +506,35 @@ function stageInspection(model, event, stageId) {
     explanation = "Rejected events stay in the trace. No sample is invented.";
   } else if (stageId === "analysis") {
     if (!analysis) {
-      status = "unavailable"; failure = "NCP was not executed. No analysis receipt is bound.";
+      status = "not-performed"; failure = "No NCP execution receipt is bound.";
       explanation = STATUS_CODES.NP;
     } else if (!linked) {
       status = "skipped"; failure = "Selected event is not a source of the retained result.";
       explanation = "Analysis is present on the source, but this event is not linked.";
-    } else { status = "completed"; explanation = "Selected event contributes to the retained result."; }
+    } else {
+      status = "not-performed"; failure = "A result record exists, but no NCP execution receipt is bound.";
+      explanation = "The event contributes to this declared result record. Execution is not claimed without a receipt.";
+    }
   } else if (stageId === "report") {
-    if (!analysis && !onPath) {
-      status = "unavailable"; failure = "No retained report is bound.";
-      explanation = "Inspection continues. Missing NCP integration stays visible.";
-    } else if (onPath) { status = "completed"; explanation = "Read-only inspection of retained records."; }
+    if (!analysis) {
+      status = "unavailable"; failure = "No result or report evidence is bound.";
+      explanation = "Inspection continues. Missing analysis and report evidence stay visible.";
+    } else if (onPath) {
+      if (model.source && model.source.mode === "synthetic") {
+        status = "fixture-declared"; explanation = "Synthetic fixture declares this report path; it is not evidence of a physical run.";
+      } else { status = "completed"; explanation = "Read-only inspection of retained records."; }
+    }
     else status = "skipped";
   } else if (onPath) {
-    status = "completed"; explanation = "This stage is on the selected event’s evidenced path.";
+    if (model.source && model.source.mode === "synthetic") {
+      status = "fixture-declared"; explanation = "Synthetic fixture declares this path; it is not evidence of a physical run.";
+    } else { status = "completed"; explanation = "This stage is on the selected event’s evidenced path."; }
   } else if (event.status === "rejected" || event.status === "interrupted" || event.status === "unlinked") {
     explanation = "Earlier failure or missing link skipped this stage.";
+  }
+  if (model.source && model.source.mode === "synthetic" && status === "failed") {
+    status = "fixture-declared-failure";
+    explanation = "Synthetic fault fixture declares this failure; retained observations were not changed.";
   }
   const fields = stageFields(model, event, stageId);
   return {
@@ -503,6 +578,7 @@ function authoritativeSelection(model, playback, view) {
   const start = view.trace.start, end = view.trace.end;
   return {
     sourceId: model.source.runId, sourceMode: model.source.mode,
+    sessionId: model.source.runId,
     eventId: event ? event.id : null, channel: model.profile ? model.profile.channelId : null,
     playbackIndex: playback.index, playing: playback.playing,
     visibleStart: start, visibleEnd: end,
@@ -510,4 +586,4 @@ function authoritativeSelection(model, playback, view) {
     eventCount: playback.eventCount
   };
 }
-globalThis.GaugeLinkReplay = { initialPlayback, visibleBounds, selectPlayback, advancePlayback, togglePlay, zoomPlayback, resetZoom, projectSelection, sourceKind, compareSources, indicatedApplicability, evidenceExport, selectionReveal, reviewImpact, eventNodeId, STATUS_CODES, statusMeters, statusPills, gaugeState, stageInspection, allStageInspections, faultDemoSource, graphNodeInspection, authoritativeSelection };
+globalThis.GaugeLinkReplay = { initialPlayback, visibleBounds, selectPlayback, advancePlayback, togglePlay, zoomPlayback, resetZoom, traceDisplayIndices, projectSelection, sourceKind, compareSources, indicatedApplicability, evidenceExport, selectionReveal, reviewImpact, eventNodeId, STATUS_CODES, statusMeters, statusPills, gaugeState, stageInspection, allStageInspections, faultDemoSource, graphNodeInspection, authoritativeSelection };
