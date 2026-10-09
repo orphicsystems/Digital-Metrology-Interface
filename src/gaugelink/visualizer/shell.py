@@ -10,28 +10,134 @@ from typing import Any
 
 from ..cli import write_new
 from .model import retained_model, synthetic_model, validate_model
+from .workspace import (WORKSPACE_SCHEMA, build_workspace, synthetic_workspace,
+                        validate_workspace)
 
 COMPONENTS = (
-    {"id": "run-metadata", "reads": ["source", "summary", "health", "authority"], "writes": []},
-    {"id": "measurement-trace", "reads": ["events", "playback"], "writes": ["selection"]},
-    {"id": "processing-map", "reads": ["stages", "selection.pipelineStageIds"], "writes": []},
-    {"id": "evidence-inspector", "reads": ["selection.evidenceEventId", "events"], "writes": ["selection"]},
-    {"id": "provenance", "reads": ["analysis", "profile", "selection.analysisLink"], "writes": []},
-    {"id": "diagnostic-timeline", "reads": ["diagnostics"], "writes": ["selection"]},
-    {"id": "agent-use", "reads": ["agentUse"], "writes": []},
+    {"id": "source-selector", "reads": ["catalog", "source"], "writes": ["sourceId"],
+     "anatomy": ["mode label", "source list", "live-unsupported notice"],
+     "states": ["replay", "simulation", "unavailable", "live-unsupported"]},
+    {"id": "journey-nav", "reads": ["journeys", "session.journey"], "writes": ["journey"],
+     "anatomy": ["inspect", "compare", "diagnose", "export"],
+     "states": ["current", "available"]},
+    {"id": "health-strip", "reads": ["health"], "writes": [],
+     "anatomy": ["transport", "data quality", "analysis validity", "physical qualification"],
+     "states": ["ok", "warning", "danger"]},
+    {"id": "run-metadata", "reads": ["source", "summary", "health", "authority"], "writes": [],
+     "anatomy": ["run status", "termination", "event count"],
+     "states": ["ready", "empty", "unavailable"]},
+    {"id": "primary-measurement", "reads": ["selection", "profile", "analysis.uncertainty"], "writes": [],
+     "anatomy": ["quantity", "original token", "unit", "uncertainty"],
+     "states": ["ready", "empty", "unknown-uncertainty"]},
+    {"id": "measurement-trace", "reads": ["events", "playback"], "writes": ["selection"],
+     "anatomy": ["windowed series", "selected point", "gap"],
+     "states": ["ready", "empty", "interrupted"]},
+    {"id": "event-timeline", "reads": ["events", "selection"], "writes": ["selection"],
+     "anatomy": ["event id", "status", "token"],
+     "states": ["ready", "empty", "selected"]},
+    {"id": "processing-map", "reads": ["stages", "selection.pipelineStageIds"], "writes": [],
+     "anatomy": ["logical stage", "selected path"],
+     "states": ["ready", "no-selection"]},
+    {"id": "evidence-inspector", "reads": ["selection.evidenceEventId", "events"], "writes": ["selection"],
+     "anatomy": ["original token", "raw bytes", "timestamp origin"],
+     "states": ["ready", "empty", "unlinked"]},
+    {"id": "correction-profile", "reads": ["profile.calibrationApplicability", "selection"], "writes": [],
+     "anatomy": ["status", "instrument match", "validated range", "reasons"],
+     "states": ["not-established", "applicable", "refused", "out-of-range"]},
+    {"id": "provenance", "reads": ["analysis", "profile", "selection.analysisLink"], "writes": [],
+     "anatomy": ["result", "transformation", "audit", "uncertainty"],
+     "states": ["linked", "unlinked", "analysis-unavailable"]},
+    {"id": "diagnostic-timeline", "reads": ["diagnostics"], "writes": ["selection"],
+     "anatomy": ["kind", "summary", "related event"],
+     "states": ["ready", "empty", "recovered"]},
+    {"id": "compare-panel", "reads": ["compare"], "writes": ["compareSourceId"],
+     "anatomy": ["field", "left", "right", "same"],
+     "states": ["ready", "empty", "no-accuracy"]},
+    {"id": "evidence-export", "reads": ["export"], "writes": ["exportScope"],
+     "anatomy": ["scope", "identifiers", "download"],
+     "states": ["selected-event", "current-source"]},
+    {"id": "acquisition-hold", "reads": ["authority"], "writes": [],
+     "anatomy": ["disabled capture", "disabled reconnect", "disabled transmit"],
+     "states": ["held"]},
+    {"id": "agent-use", "reads": ["agentUse"], "writes": [],
+     "anatomy": ["proposal", "checks", "execution"],
+     "states": ["agent-not-recorded", "not-authorized"]},
 )
 
 TOKENS = (
-    "color-canvas", "color-surface", "color-text", "color-muted", "color-line",
-    "color-accent", "color-warning", "color-danger", "color-ok",
-    "font-body", "font-data", "space-1", "space-2", "radius",
+    "color-canvas", "color-surface", "color-inset", "color-text", "color-muted", "color-line",
+    "color-accent", "color-warning", "color-danger", "color-ok", "color-focus",
+    "font-body", "font-title", "font-data",
+    "space-1", "space-2", "space-3", "radius", "size-focus", "motion-duration",
 )
+
+TOKEN_ROLES = {
+    "color-canvas": "Page ground",
+    "color-surface": "Panel fill",
+    "color-inset": "Inset display and hold surfaces",
+    "color-text": "Primary text",
+    "color-muted": "Secondary text and captions",
+    "color-line": "Borders and rules",
+    "color-accent": "Selection and identity",
+    "color-warning": "Degraded or unknown status text",
+    "color-danger": "Fault, refuse, or unavailable status text",
+    "color-ok": "Accepted or available status text",
+    "color-focus": "Visible keyboard focus",
+    "font-body": "UI copy; system stack until a licensed face is approved",
+    "font-title": "Headings; system stack in this shell",
+    "font-data": "Numerals, identifiers, and bytes",
+    "space-1": "Tight padding",
+    "space-2": "Panel padding",
+    "space-3": "Section gap",
+    "radius": "Panel corner",
+    "size-focus": "Focus outline width",
+    "motion-duration": "Illustrative playback interval; ignored when reduced motion",
+}
+
+GLOSSARY = {
+    "source": "A retained run or synthetic demonstration already loaded in this page",
+    "replay": "Inspection of a retained Station run; not live capture",
+    "simulation": "Deterministic synthetic fixture; not a physical instrument",
+    "live": "Unsupported in this inspection shell",
+    "indication": "The original numeric token from the selected event",
+    "uncertainty": "Declared analysis uncertainty; unknown stays unknown",
+    "validated range": "Indicated-force domain declared on a correction profile",
+    "physical qualification": "Independent of transport health and must stay NOT_ESTABLISHED here",
+    "export": "A projection identifier package, not a new evidence ledger",
+}
 
 
 def component_inventory() -> dict[str, Any]:
-    return {"shell": "neutral-test", "theme": "replaceable", "components": list(COMPONENTS), "tokens": list(TOKENS),
-            "states": ["loading", "ready", "empty", "malformed", "interrupted", "recovered", "analysis-unavailable",
-                       "unsupported", "agent-not-recorded"]}
+    return {
+        "shell": "neutral-test",
+        "theme": "replaceable",
+        "figma": {
+            "status": "NOT_ESTABLISHED",
+            "authorizedFile": None,
+            "authorizedNode": None,
+            "designVersion": None,
+            "note": "Do not invent or implement a branded Figma shell until authorized frames are supplied",
+        },
+        "components": list(COMPONENTS),
+        "tokens": list(TOKENS),
+        "tokenRoles": dict(TOKEN_ROLES),
+        "glossary": dict(GLOSSARY),
+        "journeys": ["inspect", "compare", "diagnose", "export"],
+        "states": ["loading", "ready", "empty", "malformed", "interrupted", "recovered",
+                   "stale", "out-of-range", "analysis-unavailable", "unsupported",
+                   "agent-not-recorded", "unavailable"],
+        "responsive": {
+            "minReadableWidthPx": 360,
+            "narrowBreakpointPx": 700,
+            "traceMinHeightPx": 180,
+        },
+        "aesthetic": {
+            "status": "PROVISIONAL",
+            "direction": "Purpose-built digital instrument with Y2K display typography once frames are approved",
+            "forbiddenNow": ["generic SaaS card grid", "ornamental gauges", "unrelated cyberpunk effects",
+                             "unlicensed bundled fonts"],
+        },
+    }
 
 
 def _json_for_script(value: dict[str, Any]) -> str:
@@ -42,19 +148,42 @@ def _json_for_script(value: dict[str, Any]) -> str:
 def render(model: dict[str, Any]) -> bytes:
     """Render one self-contained neutral page from a validated view model."""
     validate_model(model)
+    return render_workspace(build_workspace([model], selected_id=model["source"]["runId"]))
+
+
+def render_workspace(workspace: dict[str, Any]) -> bytes:
+    """Render the instrument workspace. Styling stays replaceable."""
+    validate_workspace(workspace)
     replay = files("gaugelink.visualizer").joinpath("replay.js").read_text(encoding="utf-8")
-    title = f"GaugeLink — {model['source']['label']}"
+    selected = workspace["models"].get(workspace["selectedSourceId"])
+    title = "GaugeLink — instrument workspace"
+    if selected is not None:
+        title = f"GaugeLink — {selected['source']['label']}"
     before, after = _HTML.split("__REPLAY__", 1)
-    page = (before.replace("__TITLE__", html.escape(title)).replace("__MODEL__", _json_for_script(model))
+    page = (before.replace("__TITLE__", html.escape(title))
+            .replace("__WORKSPACE__", _json_for_script(workspace))
+            .replace("__MODEL__", _json_for_script(selected or {"schema": WORKSPACE_SCHEMA, "unavailable": True}))
             + replay + after)
     return page.encode("utf-8")
 
 
-def export(output: str | Path, *, directory: str | Path | None = None, scenario: str | None = None) -> dict[str, Any]:
+def export(output: str | Path, *, directory: str | Path | None = None, scenario: str | None = None,
+           workspace: bool = False) -> dict[str, Any]:
     """Write one no-clobber visualizer outside any retained source run."""
+    destination = Path(output)
+    if workspace:
+        if directory is not None or scenario is not None:
+            raise ValueError("Workspace export is the synthetic catalog; use --run for one retained source")
+        document = synthetic_workspace()
+        selected = document["models"][document["selectedSourceId"]]
+        write_new(destination, render_workspace(document))
+        os.chmod(destination, 0o600)
+        return {"status": "VISUALIZER_READY", "output": str(destination), "mode": "workspace",
+                "scenario": None, "events": selected["summary"]["events"],
+                "sources": len(document["catalog"]),
+                "new_acquisition": False, "new_execution": False, "read_only": True, "run_authorized": False}
     if (directory is None) == (scenario is None):
         raise ValueError("Choose exactly one retained run or synthetic demonstration")
-    destination = Path(output)
     if directory is not None:
         root = Path(directory).resolve(strict=True)
         resolved = destination.parent.resolve(strict=True) / destination.name
@@ -76,43 +205,201 @@ _HTML = r"""<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark"><title>__TITLE__</title>
 <style>
-:root{--color-canvas:#f3f3f3;--color-surface:#fff;--color-text:#1c1c1c;--color-muted:#555;--color-line:#c8c8c8;--color-accent:#222;--color-warning:#6d5600;--color-danger:#8d1d1d;--color-ok:#1d5a34;--font-body:system-ui,sans-serif;--font-data:ui-monospace,monospace;--space-1:8px;--space-2:16px;--radius:2px}
-@media(prefers-color-scheme:dark){:root{--color-canvas:#161616;--color-surface:#222;--color-text:#f2f2f2;--color-muted:#b5b5b5;--color-line:#444;--color-accent:#ddd;--color-warning:#e6c56a;--color-danger:#ffb4b4;--color-ok:#9ddeb8}}
-*{box-sizing:border-box}body{margin:0;background:var(--color-canvas);color:var(--color-text);font:15px/1.45 var(--font-body)}button,input{font:inherit;color:inherit}main{max-width:1100px;margin:auto;padding:var(--space-2);display:grid;gap:var(--space-2)}
-header,section{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius);padding:var(--space-2);min-width:0}h1,h2{font-size:1.1rem;margin:0 0 var(--space-1)}p,small{color:var(--color-muted)}
-.meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-1)}.meta div,.status{border:1px solid var(--color-line);padding:var(--space-1);overflow-wrap:anywhere}
-.controls{display:flex;flex-wrap:wrap;gap:var(--space-1);align-items:center}.controls input{flex:1 1 8rem;min-width:0}button{background:var(--color-surface);border:1px solid var(--color-line);padding:6px 10px}
-svg{width:100%;height:220px;background:var(--color-canvas);border:1px solid var(--color-line)}line,polyline{fill:none;stroke:var(--color-accent)}circle{fill:var(--color-surface);stroke:var(--color-accent)}circle[data-selected="true"]{fill:var(--color-accent)}.point-warning{stroke:var(--color-danger)}
-ol,ul{padding-left:1.2rem}li[data-selected="true"]{outline:1px solid var(--color-accent)}dl{display:grid;grid-template-columns:12rem minmax(0,1fr);gap:6px 12px;margin:0}dt{color:var(--color-muted)}dd{margin:0;font-family:var(--font-data);overflow-wrap:anywhere}
+:root{--color-canvas:#f3f3f3;--color-surface:#fff;--color-inset:#ececec;--color-text:#1c1c1c;--color-muted:#555;--color-line:#c8c8c8;--color-accent:#222;--color-warning:#6d5600;--color-danger:#8d1d1d;--color-ok:#1d5a34;--color-focus:#0b57d0;--font-body:system-ui,sans-serif;--font-title:system-ui,sans-serif;--font-data:ui-monospace,monospace;--space-1:8px;--space-2:16px;--space-3:24px;--radius:2px;--size-focus:3px;--motion-duration:650ms}
+@media(prefers-color-scheme:dark){:root{--color-canvas:#161616;--color-surface:#222;--color-inset:#111;--color-text:#f2f2f2;--color-muted:#b5b5b5;--color-line:#444;--color-accent:#ddd;--color-warning:#e6c56a;--color-danger:#ffb4b4;--color-ok:#9ddeb8;--color-focus:#8ab4ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--color-canvas);color:var(--color-text);font:15px/1.45 var(--font-body)}
+button,input,select{font:inherit;color:inherit}main{max-width:1100px;margin:auto;padding:var(--space-2);display:grid;gap:var(--space-2)}
+header,section,nav{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius);padding:var(--space-2);min-width:0}
+h1{font:700 1.35rem/1.2 var(--font-title);margin:0 0 var(--space-1)}h2{font:600 1.05rem/1.3 var(--font-title);margin:0 0 var(--space-1)}
+p,small{color:var(--color-muted)}.meta,.health{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-1)}
+.meta div,.health div,.status{border:1px solid var(--color-line);padding:var(--space-1);overflow-wrap:anywhere}
+.controls,.journeys,.toolbar{display:flex;flex-wrap:wrap;gap:var(--space-1);align-items:center}
+.controls input,.toolbar select{flex:1 1 8rem;min-width:0}
+button,select{background:var(--color-surface);border:1px solid var(--color-line);padding:6px 10px;border-radius:var(--radius)}
+button[aria-current="page"],.journeys button[aria-current="page"]{outline:2px solid var(--color-accent);outline-offset:1px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,circle:focus-visible{outline:var(--size-focus) solid var(--color-focus);outline-offset:2px}
+svg{width:100%;height:220px;background:var(--color-canvas);border:1px solid var(--color-line)}
+line,polyline{fill:none;stroke:var(--color-accent)}circle{fill:var(--color-surface);stroke:var(--color-accent)}
+circle[data-selected="true"]{fill:var(--color-accent)}.point-warning{stroke:var(--color-danger)}
+ol,ul{padding-left:1.2rem}li[data-selected="true"]{outline:1px solid var(--color-accent)}
+dl{display:grid;grid-template-columns:12rem minmax(0,1fr);gap:6px 12px;margin:0}dt{color:var(--color-muted)}
+dd{margin:0;font-family:var(--font-data);overflow-wrap:anywhere}
 pre{white-space:pre-wrap;font-family:var(--font-data);background:var(--color-canvas);padding:var(--space-1)}
+table{width:100%;border-collapse:collapse;font-family:var(--font-data)}th,td{border:1px solid var(--color-line);padding:var(--space-1);text-align:left;overflow-wrap:anywhere}
+.primary{font-family:var(--font-data);font-size:2.4rem;line-height:1;margin:0}
+.hold{border-style:dashed;background:var(--color-inset)}
+.hold button{opacity:.55;cursor:not-allowed}
+.skip{position:absolute;left:-999px}.skip:focus{left:var(--space-2);top:var(--space-2);background:var(--color-surface);padding:var(--space-1);z-index:2}
 [data-status="warning"]{color:var(--color-warning)}[data-status="danger"]{color:var(--color-danger)}[data-status="ok"]{color:var(--color-ok)}
-@media(max-width:700px){.meta,dl{grid-template-columns:1fr}h1{font-size:1.3rem}}
+[hidden]{display:none!important}
+@media(max-width:700px){.meta,.health,dl{grid-template-columns:1fr}h1{font-size:1.3rem}.primary{font-size:1.8rem}svg{height:180px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
-<body><main>
-<header data-component="run-metadata"><p>GaugeLink / NCP · neutral test shell</p><h1>GaugeLink</h1><p id="mode"></p><p id="notes"></p><div class="meta" id="metadata"></div></header>
-<section data-component="measurement-trace"><h2>Measurement trace</h2><small id="traceBasis"></small><div id="trace"></div><div class="controls"><button id="prev" type="button">Previous</button><button id="play" type="button">Play</button><input id="scrub" type="range" min="0" value="0" aria-label="Select recorded event"><button id="zoomOut" type="button">Zoom out</button><button id="zoomIn" type="button">Zoom in</button></div><small id="windowNote"></small></section>
-<section data-component="processing-map"><h2>Processing map</h2><small>Logical data flow. This is not an electrical simulation.</small><ol id="stages"></ol></section>
-<section data-component="evidence-inspector"><h2>Evidence</h2><p><strong id="reading">—</strong> <span id="unit"></span> <span id="eventStatus"></span></p><dl id="evidence"></dl><pre id="raw"></pre></section>
-<section data-component="provenance"><h2>Provenance and analysis</h2><div id="analysis"></div></section>
-<section data-component="diagnostic-timeline"><h2>Diagnostics</h2><ol id="diagnostics"></ol></section>
-<section data-component="agent-use"><h2>Agent use</h2><p id="agentStatus"></p><ol id="agentStages"></ol></section>
-</main><p id="announce" role="status"></p>
+<body>
+<a class="skip" href="#primary">Skip to reading</a>
+<p id="boot" role="status">Loading projection…</p>
+<main id="app" hidden>
+<header data-component="run-metadata">
+<p>GaugeLink / NCP · neutral test shell</p>
+<h1>GaugeLink</h1>
+<p id="mode"></p>
+<p id="notes"></p>
+<div data-component="source-selector" class="toolbar">
+<label for="source">Source</label>
+<select id="source" aria-label="Run or demonstration source"></select>
+<span id="sourceKind"></span>
+</div>
+<nav data-component="journey-nav" class="journeys" aria-label="Workspace journeys">
+<button type="button" data-journey="inspect">Inspect</button>
+<button type="button" data-journey="compare">Compare</button>
+<button type="button" data-journey="diagnose">Diagnose</button>
+<button type="button" data-journey="export">Export</button>
+</nav>
+<p id="journeyGoal"></p>
+<div class="health" data-component="health-strip" id="health"></div>
+<div class="meta" id="metadata"></div>
+</header>
+<section data-component="acquisition-hold" class="hold" id="acquisition">
+<h2>Acquisition hold</h2>
+<p>Playback, zoom, and inspection never open a port, reconnect hardware, or grant permission.</p>
+<div class="controls">
+<button type="button" disabled>Capture</button>
+<button type="button" disabled>Reconnect</button>
+<button type="button" disabled>Transmit</button>
+</div>
+</section>
+<section data-component="primary-measurement" id="inspect-primary">
+<h2>Primary measurement</h2>
+<p class="primary" id="primary">—</p>
+<p><span id="primaryUnit"></span> · <span id="primaryQuantity"></span> · uncertainty <span id="primaryUncertainty">Unknown</span></p>
+<p id="primaryStatus"></p>
+</section>
+<section data-component="measurement-trace" id="inspect-trace">
+<h2>Measurement trace</h2>
+<small id="traceBasis"></small>
+<div id="trace"></div>
+<div class="controls">
+<button id="prev" type="button">Previous</button>
+<button id="play" type="button">Play</button>
+<input id="scrub" type="range" min="0" value="0" aria-label="Select recorded event">
+<button id="zoomOut" type="button">Zoom out</button>
+<button id="zoomIn" type="button">Zoom in</button>
+</div>
+<small id="windowNote"></small>
+</section>
+<section data-component="event-timeline" id="inspect-timeline">
+<h2>Event timeline</h2>
+<ol id="timeline"></ol>
+</section>
+<section data-component="processing-map" id="inspect-map">
+<h2>Processing map</h2>
+<small>Logical data flow. This is not an electrical simulation.</small>
+<ol id="stages"></ol>
+</section>
+<section data-component="evidence-inspector" id="inspect-evidence">
+<h2>Evidence</h2>
+<p><strong id="reading">—</strong> <span id="unit"></span> <span id="eventStatus"></span></p>
+<dl id="evidence"></dl>
+<pre id="raw"></pre>
+</section>
+<section data-component="correction-profile" id="inspect-profile">
+<h2>Correction profile</h2>
+<div id="profile"></div>
+</section>
+<section data-component="provenance" id="inspect-provenance">
+<h2>Provenance and analysis</h2>
+<div id="analysis"></div>
+</section>
+<section data-component="diagnostic-timeline" id="diagnose-panel">
+<h2>Diagnostics</h2>
+<p id="diagnoseNote"></p>
+<ol id="diagnostics"></ol>
+</section>
+<section data-component="compare-panel" id="compare-panel" hidden>
+<h2>Compare sources</h2>
+<p>Declared fields only. This view does not compute accuracy or merge series.</p>
+<div class="toolbar">
+<label for="compareSource">Second source</label>
+<select id="compareSource" aria-label="Comparison source"></select>
+</div>
+<div id="compare"></div>
+</section>
+<section data-component="evidence-export" id="export-panel" hidden>
+<h2>Evidence export</h2>
+<p>Downloads projection identifiers. It does not create a second evidence store.</p>
+<fieldset class="controls">
+<legend>Scope</legend>
+<label><input type="radio" name="exportScope" value="selected-event" checked> Selected event</label>
+<label><input type="radio" name="exportScope" value="current-source"> Current source</label>
+</fieldset>
+<dl id="exportIds"></dl>
+<button id="download" type="button">Download identifiers</button>
+</section>
+<section data-component="agent-use">
+<h2>Agent use</h2>
+<p id="agentStatus"></p>
+<ol id="agentStages"></ol>
+</section>
+</main>
+<p id="announce" role="status"></p>
+<script id="workspace" type="application/json">__WORKSPACE__</script>
 <script id="view-model" type="application/json">__MODEL__</script>
 <script>__REPLAY__</script>
 <script>
-(()=>{const R=globalThis.GaugeLinkReplay,m=JSON.parse(document.getElementById("view-model").textContent),$=id=>document.getElementById(id);
-let playback=R.initialPlayback(m.events.length,m.rendering.visibleWindow);
+(()=>{const R=globalThis.GaugeLinkReplay;
+let workspace;
+try{workspace=JSON.parse(document.getElementById("workspace").textContent)}
+catch(err){document.getElementById("boot").textContent="Projection could not be read. Evidence was not replaced.";return}
+const $=id=>document.getElementById(id);
+const session={sourceId:workspace.selectedSourceId,compareSourceId:null,journey:"inspect",exportScope:"selected-event",playbackBySource:{},loadError:null};
+function model(){return workspace.models[session.sourceId]}
+function playback(){const m=model();if(!m)return null;if(!session.playbackBySource[session.sourceId])session.playbackBySource[session.sourceId]=R.initialPlayback(m.events.length,m.rendering.visibleWindow);return session.playbackBySource[session.sourceId]}
+function setPlayback(next){session.playbackBySource[session.sourceId]=next}
 const text=(id,v)=>$(id).textContent=v??"Unknown";
 function esc(v){return String(v??"Unknown").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function tone(v){v=String(v).toUpperCase();return /FAULT|REJECT|ERROR|INTERRUPT|UNAVAILABLE|NOT_AUTHORIZED|UNLINKED/.test(v)?"danger":/UNKNOWN|NOT_|INCOMPLETE|HELD|EMPTY|RECOVER/.test(v)?"warning":"ok"}
+function tone(v){v=String(v??"").toUpperCase();return /FAULT|REJECT|ERROR|INTERRUPT|UNAVAILABLE|NOT_AUTHORIZED|UNLINKED|REFUSED|OUT_OF/.test(v)?"danger":/UNKNOWN|NOT_|INCOMPLETE|HELD|EMPTY|RECOVER|STALE|DEGRADED|DECLARED|IDENTITY/.test(v)?"warning":"ok"}
 function kv(rows){return rows.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}
-function paint(){const view=R.projectSelection(m,playback),event=view.selectedEventId?m.events[view.selectedIndex]:null;
- text("mode",`${m.source.label} · replay, not live capture`);text("notes",(m.notes||[]).join(" · "));
- $("metadata").innerHTML=[["Run",m.summary.status],["Events",m.summary.events],["Capture stop",m.summary.termination],["Physical qualification",m.health.physicalQualification]].map(([a,b])=>`<div><small>${esc(a)}</small><br><b data-status="${tone(b)}">${esc(b)}</b></div>`).join("");
- text("traceBasis",m.summary.recordedTimestampBasis);trace(view);pipeline(view);evidence(event);provenance(view,event);diagnostics(view);agent();
- $("scrub").max=Math.max(0,m.events.length-1);$("scrub").value=playback.index;$("play").textContent=playback.playing?"Pause":"Play";}
-function trace(view){const host=$("trace");if(!m.events.length){host.innerHTML="<p>No retained readings. Empty is an explicit state.</p>";text("windowNote","No events to render.");return}
+function chip(label,value){return `<div><small>${esc(label)}</small><br><b data-status="${tone(value)}">${esc(value)}</b></div>`}
+function failed(){return (workspace.failedSources||[]).find(row=>row.id===session.sourceId)}
+function paint(){
+ const error=failed();
+ $("boot").hidden=true;$("app").hidden=false;
+ if(error){$("mode").textContent=`${error.label}. Synthetic data was not substituted.`;$("notes").textContent=error.unavailableReason||"Source unavailable";$("health").innerHTML="";$("metadata").innerHTML=chip("Source","UNAVAILABLE");text("primary","—");text("announce",error.unavailableReason||"Source unavailable");return}
+ const m=model();if(!m){text("boot","Selected source is unavailable. Evidence was not replaced.");$("boot").hidden=false;$("app").hidden=true;return}
+ const play=playback(),view=R.projectSelection(m,play),event=view.selectedEventId?m.events[view.selectedIndex]:null;
+ const kind=R.sourceKind(m);
+ text("mode",`${m.source.label} · ${kind} · replay, not live capture`);
+ text("notes",(m.notes||[]).join(" · "));
+ $("sourceKind").textContent=LIVE_LABEL(m);
+ $("health").innerHTML=[
+   ["Transport",m.health.transport],["Data quality",m.health.dataQuality||m.health.dataCompleteness],
+   ["Analysis validity",m.health.analysis],["Physical qualification",m.health.physicalQualification]
+ ].map(([a,b])=>chip(a,b)).join("");
+ $("metadata").innerHTML=[["Run",m.summary.status],["Events",m.summary.events],["Capture stop",m.summary.termination],["Calibration reference",m.health.calibration]].map(([a,b])=>chip(a,b)).join("");
+ text("journeyGoal",(workspace.journeys.find(row=>row.id===session.journey)||{}).goal||"");
+ document.querySelectorAll("[data-journey]").forEach(button=>button.setAttribute("aria-current",button.dataset.journey===session.journey?"page":"false"));
+ $("compare-panel").hidden=session.journey!=="compare";
+ $("export-panel").hidden=session.journey!=="export";
+ const showInspect=session.journey==="inspect"||session.journey==="diagnose";
+ ["inspect-primary","inspect-trace","inspect-timeline","inspect-map","inspect-evidence","inspect-profile","inspect-provenance"].forEach(id=>$(id).hidden=!showInspect);
+ $("diagnose-panel").hidden=!showInspect;
+ primary(m,event);text("traceBasis",m.summary.recordedTimestampBasis);trace(m,view);timeline(m,view);pipeline(m,view);evidence(event);profile(m,event);provenance(m,view,event);diagnostics(m,view);compare(m);exportPanel(m,view);agent(m);
+ $("scrub").max=Math.max(0,m.events.length-1);$("scrub").value=play.index;$("play").textContent=play.playing?"Pause":"Play";
+ ["prev","play","zoomIn","zoomOut","scrub"].forEach(id=>$(id).disabled=!m.events.length);
+}
+function LIVE_LABEL(m){return m.source.mode==="retained"?"REPLAY · not live":"SIMULATION · not live"}
+function fillSources(select,selected,skip){
+ select.innerHTML=(workspace.catalog||[]).filter(row=>row.id!==skip).map(row=>`<option value="${esc(row.id)}" ${row.id===selected?"selected":""}>${esc(row.title)} · ${esc(row.kind)}${row.unavailable?" · UNAVAILABLE":""}</option>`).join("");
+}
+function primary(m,event){
+ if(!event){text("primary","—");text("primaryUnit",m.profile.unit||"");text("primaryQuantity",m.profile.quantity||"");text("primaryUncertainty","Unknown");text("primaryStatus","NO DATA");return}
+ text("primary",event.originalToken??(Number.isFinite(event.value)?String(event.value):"—"));
+ text("primaryUnit",event.unit||m.profile.unit||"value unavailable");
+ text("primaryQuantity",m.profile.quantity||"");
+ const uncertainty=m.analysis&&m.analysis.uncertainty!=null?m.analysis.uncertainty:"Unknown";
+ text("primaryUncertainty",uncertainty);text("primaryStatus",event.status);$("primaryStatus").dataset.status=tone(event.status);
+}
+function trace(m,view){const host=$("trace");if(!m.events.length){host.innerHTML="<p>No retained readings. Empty is an explicit state.</p>";text("windowNote","No events to render.");return}
  const rows=m.events.slice(view.trace.start,view.trace.end),values=rows.map(e=>e.value).filter(Number.isFinite);let lo=Math.min(...values),hi=Math.max(...values);if(!values.length){lo=0;hi=1}if(lo===hi){lo-=.5;hi+=.5}
  const W=800,H=220,p=28,x=i=>p+(i-view.trace.start)*((W-2*p)/Math.max(1,rows.length-1)),y=v=>H-p-(v-lo)*((H-2*p)/(hi-lo));
  let segment=[],lines="";rows.forEach((e,i)=>{if(Number.isFinite(e.value))segment.push(`${x(view.trace.start+i)},${y(e.value)}`);else if(segment.length){lines+=`<polyline points="${segment.join(" ")}"/>`;segment=[]}});if(segment.length)lines+=`<polyline points="${segment.join(" ")}"/>`;
@@ -120,22 +407,40 @@ function trace(view){const host=$("trace");if(!m.events.length){host.innerHTML="
  host.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-label="Measurement trace">${lines}${points}</svg>`;
  host.querySelectorAll("circle").forEach(el=>{el.onclick=()=>choose(+el.dataset.index);el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();choose(+el.dataset.index)}}});
  text("windowNote",`${view.trace.start+1}–${view.trace.end} of ${m.events.length} shown. Retained records are unchanged.`)}
-function pipeline(view){const ids=new Set(view.pipelineStageIds);$("stages").innerHTML=m.stages.map(s=>`<li data-selected="${ids.has(s.id)}"><b>${esc(s.label)}</b><br><small>${esc(s.detail)}</small></li>`).join("")||"<li>No selected path.</li>"}
+function timeline(m,view){
+ $("timeline").innerHTML=m.events.length?m.events.map((row,index)=>`<li data-selected="${index===view.selectedIndex}"><button type="button" data-index="${index}">${esc(row.id)} · ${esc(row.status)} · ${esc(row.originalToken||row.unit||"no token")}</button></li>`).join(""):"<li>No events recorded.</li>";
+ $("timeline").querySelectorAll("button").forEach(button=>button.onclick=()=>choose(+button.dataset.index));
+}
+function pipeline(m,view){const ids=new Set(view.pipelineStageIds);$("stages").innerHTML=m.stages.map(s=>`<li data-selected="${ids.has(s.id)}"><b>${esc(s.label)}</b><br><small>${esc(s.detail)}</small></li>`).join("")||"<li>No selected path.</li>"}
 function evidence(event){if(!event){text("reading","—");text("unit","");text("eventStatus","NO DATA");$("evidence").innerHTML=kv([["Relationship","Unknown"]]);text("raw","No bytes retained.");return}
  text("reading",event.originalToken??(Number.isFinite(event.value)?String(event.value):"—"));text("unit",event.unit||"value unavailable");text("eventStatus",event.status);$("eventStatus").dataset.status=tone(event.status);
  $("evidence").innerHTML=kv([["Event",event.id],["Original numeric token",event.originalToken],["Parsed value",Number.isFinite(event.value)?String(event.value):null],["Display precision digits",event.displayPrecisionDigits],["Instrument resolution",event.instrumentResolution],["Recorded time",event.recordedTime],["Timestamp origin",event.timestampOrigin],["Sensor time",event.acquisitionTime],["Bytes",event.byteCount],["Source link",event.sourceLink],["Quality",event.qualityFlags.join(", ")],["Analysis links",event.analysisResultIds.join(", ")||"None"],["Diagnostic",event.error]]);
  text("raw",`HEX ${event.rawHex||"(empty)"}\nTEXT ${event.rawText||"(empty)"}`)}
-function provenance(view,event){const r=m.analysis,p=m.profile,a=p.calibrationApplicability||{};const cal=[["Calibration",p.calibrationRef],["Profile status",a.status],["Instrument match",a.instrumentMatch],["Validated range",Array.isArray(a.validatedRange)?a.validatedRange.join(" … "):null],["Applicability", (a.reasons||[]).join("; ")||null],["Uncertainty","Unknown"]];if(!r){$("analysis").innerHTML=`<p data-status="warning">ANALYSIS UNAVAILABLE</p><dl>${kv([["Configuration",p.configurationId],["Runtime",p.runtimeIdentity],["Record format",p.declaredRecordFormat],["Interface software",p.interfaceSoftware],["Sample",p.sampleRef],["Procedure",p.procedureRef],...cal])}</dl>`;return}
+function profile(m,event){const a=R.indicatedApplicability(m,event);$("profile").innerHTML=`<p data-status="${tone(a.status)}">${esc(a.status)}</p><dl>${kv([["Instrument match",a.instrumentMatch],["Validated range",Array.isArray(a.validatedRange)?a.validatedRange.join(" … "):null],["Selected indication in range",a.indicatedInRange],["Applicability",(a.reasons||[]).join("; ")||null]])}</dl>`}
+function provenance(m,view,event){const r=m.analysis,p=m.profile,a=R.indicatedApplicability(m,event);const cal=[["Calibration",p.calibrationRef],["Profile status",a.status],["Instrument match",a.instrumentMatch],["Validated range",Array.isArray(a.validatedRange)?a.validatedRange.join(" … "):null],["Applicability",(a.reasons||[]).join("; ")||null],["Uncertainty",r&&r.uncertainty!=null?r.uncertainty:"Unknown"]];if(!r){$("analysis").innerHTML=`<p data-status="warning">ANALYSIS UNAVAILABLE</p><dl>${kv([["Configuration",p.configurationId],["Runtime",p.runtimeIdentity],["Record format",p.declaredRecordFormat],["Interface software",p.interfaceSoftware],["Sample",p.sampleRef],["Procedure",p.procedureRef],...cal])}</dl>`;return}
  $("analysis").innerHTML=`<p data-status="${view.analysisLink?"ok":"warning"}">${view.analysisLink?"SELECTED EVENT CONTRIBUTES":"SELECTED EVENT NOT LINKED"}</p><dl>${kv([["Result",r.id],["Value",r.value],["Unit",r.unit],["Transformation",r.transformation],["Algorithm",r.algorithmVersion],["Uncertainty",r.uncertainty],["Nominal comparison",r.nominalComparison],["Audit",r.audit],["Configuration",p.configurationId],["Runtime",p.runtimeIdentity],["Record format",p.declaredRecordFormat],["Interface software",p.interfaceSoftware],["Channel",p.channelId],["Quantity",p.quantity],["Sample",p.sampleRef],["Procedure",p.procedureRef],...cal])}</dl>`}
-function diagnostics(view){const rows=m.diagnostics;$("diagnostics").innerHTML=rows.length?rows.map(row=>`<li data-selected="${row.relatedEventId===view.diagnosticEventId}"><button type="button" data-index="${row.index}">${esc(row.kind)}: ${esc(row.summary)}</button></li>`).join(""):"<li>No diagnostic events recorded.</li>";
+function diagnostics(m,view){text("diagnoseNote",session.journey==="diagnose"?"Fault and recovery remain inspectable. This journey does not reconnect or retry acquisition.":"");
+ const rows=m.diagnostics;$("diagnostics").innerHTML=rows.length?rows.map(row=>`<li data-selected="${row.relatedEventId===view.diagnosticEventId}"><button type="button" data-index="${row.index}">${esc(row.kind)}: ${esc(row.summary)}</button></li>`).join(""):"<li>No diagnostic events recorded.</li>";
  $("diagnostics").querySelectorAll("button").forEach(button=>button.onclick=()=>choose(+button.dataset.index))}
-function agent(){text("agentStatus",`${m.agentUse.status}. ${m.agentUse.reason}`);$("agentStages").innerHTML=m.agentUse.stages.map(stage=>`<li><b>${esc(stage.label)}</b> <span data-status="${tone(stage.state)}">${esc(stage.state)}</span></li>`).join("")}
-function choose(index,announce=true){playback=R.selectPlayback(playback,index);paint();if(announce&&m.events[playback.index])text("announce",`Selected ${m.events[playback.index].id}`)}
-let timer=null;function play(){playback=R.togglePlay(playback);clearInterval(timer);timer=null;if(playback.playing)timer=setInterval(()=>{playback=R.advancePlayback(playback);paint();if(!playback.playing)clearInterval(timer)},650);paint()}
-["prev","play","zoomIn","zoomOut"].forEach(id=>$(id).disabled=!m.events.length);
-$("prev").onclick=()=>choose(playback.index-1);$("play").onclick=play;$("scrub").oninput=e=>choose(+e.target.value);
-$("zoomIn").onclick=()=>{playback=R.zoomPlayback(playback,"in");paint()};$("zoomOut").onclick=()=>{playback=R.zoomPlayback(playback,"out");paint()};
-document.addEventListener("keydown",e=>{if(e.target instanceof Element && e.target.closest("button,input,a,select,textarea,circle"))return;if(e.key==="ArrowRight")choose(playback.index+1);else if(e.key==="ArrowLeft")choose(playback.index-1);else if(e.key==="Home")choose(0);else if(e.key==="End")choose(m.events.length-1);else if(e.key===" "){e.preventDefault();play()}});
+function compare(m){fillSources($("compareSource"),session.compareSourceId,session.sourceId);
+ if(session.journey!=="compare")return;
+ if(!session.compareSourceId||!workspace.models[session.compareSourceId]){$("compare").innerHTML="<p>Choose a second source. This view does not compute accuracy.</p>";return}
+ const table=R.compareSources(m,workspace.models[session.compareSourceId]);
+ $("compare").innerHTML=`<table><thead><tr><th>Field</th><th>${esc(table.leftSourceId)}</th><th>${esc(table.rightSourceId)}</th></tr></thead><tbody>${table.fields.map(row=>`<tr data-same="${row.same}"><th>${esc(row.label)}</th><td>${esc(row.left)}</td><td>${esc(row.right)}</td></tr>`).join("")}</tbody></table>`}
+function exportPanel(m,view){const payload=R.evidenceExport(m,view,session.exportScope);
+ $("exportIds").innerHTML=kv(Object.entries(payload.identifiers));}
+function agent(m){text("agentStatus",`${m.agentUse.status}. ${m.agentUse.reason}`);$("agentStages").innerHTML=m.agentUse.stages.map(stage=>`<li><b>${esc(stage.label)}</b> <span data-status="${tone(stage.state)}">${esc(stage.state)}</span></li>`).join("")}
+function choose(index,announce=true){const current=playback();if(!current)return;setPlayback(R.selectPlayback(current,index));paint();if(announce&&model()&&model().events[playback().index])text("announce",`Selected ${model().events[playback().index].id}`)}
+let timer=null;function togglePlaying(){const current=playback();if(!current)return;setPlayback(R.togglePlay(current));clearInterval(timer);timer=null;const next=playback();if(next&&next.playing)timer=setInterval(()=>{setPlayback(R.advancePlayback(playback()));paint();if(!playback().playing)clearInterval(timer)},650);paint()}
+fillSources($("source"),session.sourceId,null);
+$("source").onchange=e=>{session.sourceId=e.target.value;session.loadError=null;paint();text("announce",`Source ${session.sourceId}`)};
+$("compareSource").onchange=e=>{session.compareSourceId=e.target.value||null;paint()};
+document.querySelectorAll("[data-journey]").forEach(button=>button.onclick=()=>{session.journey=button.dataset.journey;paint();text("announce",`${session.journey} journey`)});
+document.querySelectorAll("input[name=exportScope]").forEach(input=>input.onchange=()=>{session.exportScope=input.value;paint()});
+$("download").onclick=()=>{const m=model();if(!m)return;const payload=R.evidenceExport(m,R.projectSelection(m,playback()),session.exportScope);const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`gaugelink-export-${payload.identifiers.runId}-${payload.scope}.json`;a.click();URL.revokeObjectURL(a.href);text("announce",`Exported ${payload.scope} identifiers`)};
+$("prev").onclick=()=>choose(playback().index-1);$("play").onclick=togglePlaying;$("scrub").oninput=e=>choose(+e.target.value);
+$("zoomIn").onclick=()=>{setPlayback(R.zoomPlayback(playback(),"in"));paint()};$("zoomOut").onclick=()=>{setPlayback(R.zoomPlayback(playback(),"out"));paint()};
+document.addEventListener("keydown",e=>{if(e.target instanceof Element && e.target.closest("button,input,a,select,textarea,circle"))return;const current=playback();if(!current)return;if(e.key==="ArrowRight")choose(current.index+1);else if(e.key==="ArrowLeft")choose(current.index-1);else if(e.key==="Home")choose(0);else if(e.key==="End")choose((model()||{events:[]}).events.length-1);else if(e.key===" "){e.preventDefault();togglePlaying()}});
 paint()})();
 </script></body></html>
 """

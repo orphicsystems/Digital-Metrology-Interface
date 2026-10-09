@@ -109,9 +109,16 @@ def test_neutral_shell_uses_replaceable_tokens_and_components():
     assert b"#42d9d2" not in raw and b"radial-gradient" not in raw and b".toFixed(" not in raw
     inventory = visualizer.component_inventory()
     assert inventory["shell"] == "neutral-test" and "color-accent" in inventory["tokens"]
+    assert inventory["figma"]["status"] == "NOT_ESTABLISHED"
+    assert inventory["figma"]["authorizedFile"] is None
     assert {item["id"] for item in inventory["components"]} >= {
-        "measurement-trace", "processing-map", "evidence-inspector", "provenance",
-        "diagnostic-timeline", "agent-use"}
+        "source-selector", "primary-measurement", "measurement-trace", "event-timeline",
+        "processing-map", "evidence-inspector", "correction-profile", "provenance",
+        "diagnostic-timeline", "compare-panel", "evidence-export", "acquisition-hold",
+        "agent-use"}
+    assert b"data-component=\"source-selector\"" in raw
+    assert b"data-component=\"acquisition-hold\"" in raw
+    assert b"Capture" in raw and b"disabled" in raw
 
 
 def test_large_retained_receipt_tick_remains_an_exact_string():
@@ -156,7 +163,7 @@ def test_script_embedding_cannot_be_terminated_by_untrusted_text():
     model["events"][0]["id"] = '"><img src=x onerror=alert(2)>'
     model["analysis"]["sourceEventIds"][0] = model["events"][0]["id"]
     raw = visualizer.render(model)
-    assert raw.count(b"</script>") == 3  # view-model, replay core, and shell
+    assert raw.count(b"</script>") == 4  # workspace, view-model, replay core, and shell
     assert b"</script><script>alert" not in raw
     model["events"][0]["rawText"] = "__REPLAY__"
     assert b'"rawText":"__REPLAY__"' in visualizer.render(model)

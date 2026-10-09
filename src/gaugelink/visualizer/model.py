@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 SCHEMA = "gaugelink.visualizer.v1"
-SCENARIOS = ("normal", "malformed", "interrupted", "empty")
+SCENARIOS = ("normal", "malformed", "interrupted", "empty", "recovered", "stale", "out-of-range")
 MAX_EVENTS = 4096
 DIAGNOSTIC_STATUSES = {"rejected", "interrupted", "recovered", "unlinked"}
 
@@ -121,6 +121,43 @@ def synthetic_model(scenario: str) -> dict[str, Any]:
         analysis = _analysis("demo-result-mean", "Declared synthetic mean", 2.03,
                              [row for row in events if row["value"] is not None],
                              "Synthetic fixture declaration; NCP was not executed", None)
+    elif scenario == "recovered":
+        for index, value in enumerate((2.000, 2.020)):
+            token = f"{value:.3f}"
+            events.append(_synthetic_event(
+                f"demo-reading-{index + 1:03}", index, f"{token} N\r\n".encode(),
+                value=value, unit="N", tick=index + 1, original_token=token,
+                original_token_source="synthetic fixture declaration"))
+        events.append(_synthetic_event(
+            "demo-recovery-003", 2, b"2.040 N\r\n", value=2.040, unit="N",
+            status="recovered", tick=3, original_token="2.040",
+            original_token_source="synthetic fixture declaration",
+            error="Reading retained after an illustrative decode retry"))
+        events.append(_synthetic_event(
+            "demo-reading-004", 3, b"2.060 N\r\n", value=2.060, unit="N",
+            tick=4, original_token="2.060",
+            original_token_source="synthetic fixture declaration"))
+        analysis = _analysis("demo-result-mean", "Declared synthetic mean", 2.03, events,
+                             "Synthetic fixture declaration; NCP was not executed", None)
+    elif scenario == "stale":
+        for index, value in enumerate((2.000, 2.020, 2.040, 2.060)):
+            token = f"{value:.3f}"
+            events.append(_synthetic_event(
+                f"demo-reading-{index + 1:03}", index, f"{token} N\r\n".encode(),
+                value=value, unit="N", tick=index + 1, original_token=token,
+                original_token_source="synthetic fixture declaration"))
+        analysis = _analysis("demo-result-mean", "Declared synthetic mean", 2.03, events,
+                             "Synthetic fixture declaration; NCP was not executed", None)
+    elif scenario == "out-of-range":
+        for index, value in enumerate((1.000, 2.000, 8.000, 9.000)):
+            token = f"{value:.3f}"
+            events.append(_synthetic_event(
+                f"demo-reading-{index + 1:03}", index, f"{token} N\r\n".encode(),
+                value=value, unit="N", tick=index + 1, original_token=token,
+                original_token_source="synthetic fixture declaration"))
+        analysis = _analysis("demo-result-mean", "Declared in-range synthetic mean", 1.5,
+                             events[:2],
+                             "Synthetic fixture declaration; out-of-range indications are not in the result", None)
     else:
         state = "NO_DATA"
     return _model(
@@ -128,15 +165,13 @@ def synthetic_model(scenario: str) -> dict[str, Any]:
         manifest_id=None, status=state, termination=termination, transport=transport,
         events=events, analysis=analysis,
         profile={"instrument": "SYNTHETIC-SERIES5", "procedureRef": "synthetic-fixture-v1",
-                 "calibrationRef": None, "sampleRef": "DEMO-COUPON-001",
+                 "calibrationRef": "synthetic-stale-profile" if scenario == "stale" else None,
+                 "sampleRef": "DEMO-COUPON-001",
                  "configurationId": "synthetic-profile-v1", "channelId": "CH0",
                  "quantity": "force", "unit": "N", "declaredRecordFormat": "numeric_and_N_CRLF",
                  "interfaceSoftware": "synthetic-declaration-v1",
                  "runtimeIdentity": "synthetic-declaration-v1",
-                 "calibrationApplicability": {
-                     "status": "NOT_ESTABLISHED", "instrumentMatch": None,
-                     "validatedRange": None,
-                     "reasons": ["No measured-reference calibration profile is bound"]}},
+                 "calibrationApplicability": _synthetic_applicability(scenario)},
         notes=["Deterministic software demonstration", "No physical instrument, calibration, or qualification"],
     )
 
@@ -169,6 +204,42 @@ def _agent_use(events: list[dict[str, Any]], analysis: dict[str, Any] | None) ->
              "state": "RETAINED_ANALYSIS" if analysis else "UNAVAILABLE"},
         ],
     }
+
+
+def _synthetic_applicability(scenario: str) -> dict[str, Any]:
+    if scenario == "stale":
+        return {
+            "status": "REFUSED", "instrumentMatch": True, "validatedRange": [1.0, 4.0],
+            "reasons": ["Profile status is NOT_VALIDATED",
+                        "Correction profile is stale relative to this demonstration"],
+        }
+    if scenario == "out-of-range":
+        return {
+            "status": "DECLARED", "instrumentMatch": True, "validatedRange": [1.0, 4.0],
+            "reasons": ["Synthetic operating range declared for demonstration; physical qualification is not established"],
+        }
+    return {
+        "status": "NOT_ESTABLISHED", "instrumentMatch": None, "validatedRange": None,
+        "reasons": ["No measured-reference calibration profile is bound"],
+    }
+
+
+def _data_quality(events: list[dict[str, Any]], status: str, profile: dict[str, Any]) -> str:
+    if not events or status == "NO_DATA":
+        return "NO_DATA"
+    kinds = {row["status"] for row in events}
+    if "interrupted" in kinds or "rejected" in kinds or "unlinked" in kinds:
+        return "DEGRADED"
+    bounds = (profile.get("calibrationApplicability") or {}).get("validatedRange")
+    if type(bounds) is list and len(bounds) == 2:
+        low, high = bounds[0], bounds[1]
+        for row in events:
+            value = row.get("value")
+            if type(value) is float and math.isfinite(value) and not (low <= value <= high):
+                return "OUT_OF_DOMAIN"
+    if "recovered" in kinds:
+        return "RECOVERED"
+    return "RECORDED"
 
 
 def _model(*, mode: str, scenario: str | None, run_id: str, manifest_id: str | None,
@@ -212,7 +283,9 @@ def _model(*, mode: str, scenario: str | None, run_id: str, manifest_id: str | N
         "stages": [{"id": key, "label": label, "detail": detail} for key, label, detail in STAGES],
         "events": events, "diagnostics": _diagnostics(events), "analysis": analysis, "profile": profile,
         "agentUse": _agent_use(events, analysis),
-        "health": {"transport": transport, "dataCompleteness": "NOT_ESTABLISHED" if events else "NO_DATA",
+        "health": {"transport": transport,
+                   "dataQuality": _data_quality(events, status, profile),
+                   "dataCompleteness": "NOT_ESTABLISHED" if events else "NO_DATA",
                    "analysis": "AVAILABLE" if analysis else "UNAVAILABLE",
                    "physicalQualification": "NOT_ESTABLISHED",
                    "calibration": "REFERENCED" if profile.get("calibrationRef") else "UNKNOWN"},

@@ -584,8 +584,11 @@ def main(argv: list[str] | None = None) -> int:
     p = commands.add_parser("visualize", help="Export a local read-only GaugeLink workspace")
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument("--run", help="Validated retained Station run")
-    source.add_argument("--demo-scenario", choices=("normal", "malformed", "interrupted", "empty"),
+    from .visualizer.model import SCENARIOS as VISUALIZER_SCENARIOS
+    source.add_argument("--demo-scenario", choices=VISUALIZER_SCENARIOS,
                         help="Explicit deterministic synthetic demonstration")
+    source.add_argument("--workspace", action="store_true",
+                        help="Instrument workspace with every synthetic source")
     p.add_argument("--output", required=True)
     p = commands.add_parser("calibration", help="Offline measured-reference affine fit; does not run NCP correction")
     p.add_argument("calibration_args", nargs=argparse.REMAINDER)
@@ -593,7 +596,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "visualize":
             from .visualizer import export
-            result = export(args.output, directory=args.run, scenario=args.demo_scenario)
+            result = export(args.output, directory=args.run, scenario=args.demo_scenario,
+                            workspace=args.workspace)
         elif args.command == "calibration":
             from .calibration import main as calibration_main
             return calibration_main(args.calibration_args)

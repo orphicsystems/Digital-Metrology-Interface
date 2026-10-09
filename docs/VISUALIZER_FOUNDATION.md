@@ -1,70 +1,79 @@
 # GaugeLink visualizer foundation
 
 This is the presentation-independent core for the GaugeLink–NCP visualizer.
-The exported page is a neutral test shell, not the final branded interface.
-The instrument-console visual language lives in Figma and in
-`docs/gaugelink-console.html`. Mapping that shell onto these tokens must
-not change record access, replay, selection, or scientific meaning.
+The exported page is a neutral functional workspace, not the final branded
+interface. Figma access and approved frames are not established. Do not treat
+any earlier console sketch as an implementation source.
 
-- Figma: [GaugeLink Console](https://www.figma.com/design/vpN4lHkZGumNajkwex7H8V/Behind-the-Wires-Console?node-id=2-68)
+The design package, token map, glossary, and remaining Figma checklist live in
+[the design handoff](VISUALIZER_DESIGN_HANDOFF.md).
 
 ## Run
 
 ```sh
+python -m gaugelink station visualize --workspace --output workspace.html
 python -m gaugelink station visualize --demo-scenario normal --output normal.html
-python -m gaugelink station visualize --demo-scenario malformed --output malformed.html
-python -m gaugelink station visualize --demo-scenario interrupted --output interrupted.html
-python -m gaugelink station visualize --demo-scenario empty --output empty.html
+python -m gaugelink station visualize --demo-scenario recovered --output recovered.html
+python -m gaugelink station visualize --demo-scenario stale --output stale.html
+python -m gaugelink station visualize --demo-scenario out-of-range --output out-of-range.html
 python -m gaugelink station visualize --run station-demo --output retained.html
 ```
 
-`--run` requires the compatible NCP package because it validates retained Station
-and NCP records. The four demonstrations do not. Open the HTML file directly.
-Playback, selection, inspection, and export do not acquire, reconnect, transmit,
-or authorize anything.
+`--workspace` embeds every synthetic source in one page so the operator can
+open a source, inspect a reading, compare profiles, diagnose a fault, and
+export identifiers. `--run` requires the compatible NCP package because it
+validates retained Station and NCP records. The demonstrations do not. Open
+the HTML file directly. Playback, selection, inspection, compare, and export
+do not acquire, reconnect, transmit, or authorize anything.
 
 ## Separation
 
 | Module | Responsibility |
 | --- | --- |
 | `gaugelink.visualizer.model` | Retained/synthetic projection, schema validation, provenance and diagnostics |
+| `gaugelink.visualizer.workspace` | Catalog, journeys, compare, export, and source switching |
 | `gaugelink.visualizer.replay` | Illustrative playback index, zoom window, and synchronized selection |
-| `gaugelink/visualizer/replay.js` | The same playback contract for the browser |
+| `gaugelink/visualizer/replay.js` | The same playback, compare, and export contract for the browser |
 | `gaugelink.visualizer.shell` | Neutral HTML test shell and replaceable tokens |
 
-The shell reads a validated view model. It does not calculate means, uncertainty,
+The shell reads a validated workspace. It does not calculate means, uncertainty,
 calibration, or electrical behavior. Display precision is never copied into
-instrument resolution.
+instrument resolution. A failed retained source stays unavailable; synthetic
+fixtures are not substituted for it.
 
-## Components and states
+## Journeys and components
 
-`component_inventory()` returns the stable component identifiers:
+`component_inventory()` is the stable inventory. The workspace journeys are
+`inspect`, `compare`, `diagnose`, and `export`.
 
-- `run-metadata`
-- `measurement-trace`
-- `processing-map`
-- `evidence-inspector`
-- `provenance`
-- `diagnostic-timeline`
-- `agent-use`
+- `source-selector` labels each source as `REPLAY` or `SIMULATION`. Live is
+  unsupported.
+- `health-strip` shows transport, data quality, analysis validity, and physical
+  qualification as separate fields.
+- `primary-measurement` shows the original token, unit, quantity, and
+  uncertainty. Unknown uncertainty stays unknown.
+- `measurement-trace` and `event-timeline` write the shared selection.
+- `correction-profile` and `provenance` follow that selection, including
+  out-of-range refusal.
+- `compare-panel` shows declared fields only. It does not compute accuracy.
+- `evidence-export` downloads identifiers for the selected event or current
+  source. It is not a second evidence ledger.
+- `acquisition-hold` keeps capture, reconnect, and transmit disabled.
 
-Each component declares the model fields it reads. Only trace, evidence, and
-diagnostics write the shared selection index. Processing, provenance, and agent
-views follow that selection.
-
-Explicit states are `loading`, `ready`, `empty`, `malformed`, `interrupted`,
-`recovered`, `analysis-unavailable`, `unsupported`, and `agent-not-recorded`.
-Sample payloads for the four demonstrations are in
+Explicit fixture states are `normal`, `empty`, `malformed`, `interrupted`,
+`recovered`, `stale`, and `out-of-range`. Sample payloads are in
 `src/gaugelink/fixtures/visualizer-samples.json`.
 
 ## Design tokens
 
 The test shell uses only these semantic tokens: `color-canvas`, `color-surface`,
-`color-text`, `color-muted`, `color-line`, `color-accent`, `color-warning`,
-`color-danger`, `color-ok`, `font-body`, `font-data`, `space-1`, `space-2`,
-and `radius`. Status text remains present when color is removed. The final
-Figma theme should assign these tokens rather than adding color literals to
-the replay or selection code.
+`color-inset`, `color-text`, `color-muted`, `color-line`, `color-accent`,
+`color-warning`, `color-danger`, `color-ok`, `color-focus`, `font-body`,
+`font-title`, `font-data`, `space-1`, `space-2`, `space-3`, `radius`,
+`size-focus`, and `motion-duration`. Status text remains present when color is
+removed. The later Figma theme should assign these tokens rather than adding
+color literals to the replay or selection code. The functional shell keeps the
+system font stack until a licensed display face is approved.
 
 ## Agent-context gap
 

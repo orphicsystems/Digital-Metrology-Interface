@@ -57,4 +57,105 @@ function projectSelection(model, playback) {
     sourceMutated: false
   };
 }
-globalThis.GaugeLinkReplay = { initialPlayback, visibleBounds, selectPlayback, advancePlayback, togglePlay, zoomPlayback, projectSelection };
+function sourceKind(model) {
+  if (model.source && model.source.mode === "retained") return "REPLAY";
+  if (model.source && model.source.mode === "synthetic") return "SIMULATION";
+  return "UNKNOWN";
+}
+function lookupField(model, path) {
+  if (path === "source.kind") return sourceKind(model);
+  let current = path.startsWith("calibration.")
+    ? ((model.profile && model.profile.calibrationApplicability) || {})
+    : model;
+  const keys = path.startsWith("calibration.") ? path.split(".").slice(1) : path.split(".");
+  for (const key of keys) {
+    if (current == null || typeof current !== "object") return null;
+    current = current[key];
+  }
+  return current === undefined ? null : current;
+}
+function compareSources(left, right) {
+  const fields = [
+    ["source.mode", "Source mode"], ["source.kind", "Inspection kind"],
+    ["summary.status", "Run status"], ["summary.events", "Event count"],
+    ["health.transport", "Transport"], ["health.dataQuality", "Data quality"],
+    ["health.analysis", "Analysis validity"], ["health.physicalQualification", "Physical qualification"],
+    ["health.calibration", "Calibration reference"], ["analysis.value", "Declared result"],
+    ["analysis.unit", "Result unit"], ["analysis.uncertainty", "Uncertainty"],
+    ["analysis.audit", "Arithmetic audit"], ["profile.instrument", "Instrument"],
+    ["profile.configurationId", "Configuration"], ["calibration.status", "Profile applicability"],
+    ["calibration.validatedRange", "Validated range"], ["calibration.reasons", "Applicability reasons"]
+  ];
+  return {
+    schema: "gaugelink.visualizer-compare.v1",
+    computedAccuracy: false,
+    merged: false,
+    substituted: false,
+    leftSourceId: left.source.runId,
+    rightSourceId: right.source.runId,
+    fields: fields.map(([id, label]) => {
+      const lv = lookupField(left, id), rv = lookupField(right, id);
+      return { id, label, left: lv, right: rv, same: JSON.stringify(lv) === JSON.stringify(rv) };
+    })
+  };
+}
+function indicatedApplicability(model, event) {
+  const base = Object.assign({}, (model.profile && model.profile.calibrationApplicability) || {});
+  const bounds = base.validatedRange;
+  if (!event || typeof event.value !== "number" || !Array.isArray(bounds) || bounds.length !== 2) {
+    base.indicatedInRange = null;
+    return base;
+  }
+  const inRange = event.value >= bounds[0] && event.value <= bounds[1];
+  const reasons = (base.reasons || []).slice();
+  let status = base.status;
+  if (!inRange) {
+    status = "REFUSED";
+    if (!reasons.some(item => String(item).toLowerCase().includes("outside")))
+      reasons.push("Indicated force is outside the validated range");
+  }
+  base.indicatedInRange = inRange;
+  base.status = status;
+  base.reasons = reasons;
+  return base;
+}
+function evidenceExport(model, view, scope) {
+  if (scope !== "selected-event" && scope !== "current-source") throw new Error("Export scope must be selected-event or current-source");
+  const analysis = model.analysis;
+  const event = view.selectedIndex == null ? null : model.events[view.selectedIndex];
+  const payload = {
+    schema: "gaugelink.visualizer-export.v1",
+    scope,
+    newEvidenceLedger: false,
+    sourceMutated: false,
+    authority: model.authority,
+    source: {
+      mode: model.source.mode, kind: sourceKind(model), live: false,
+      runId: model.source.runId, manifestId: model.source.manifestId || null,
+      scenario: model.source.scenario || null
+    },
+    identifiers: {
+      runId: model.source.runId, manifestId: model.source.manifestId || null,
+      selectedEventId: view.selectedEventId || null,
+      analysisId: analysis ? analysis.id : null,
+      configurationId: model.profile ? model.profile.configurationId : null,
+      sampleRef: model.profile ? model.profile.sampleRef : null,
+      procedureRef: model.profile ? model.profile.procedureRef : null
+    },
+    health: model.health,
+    note: "Projection export. Not a new evidence store or analysis execution."
+  };
+  if (scope === "selected-event") {
+    payload.event = event ? {
+      id: event.id, status: event.status, originalToken: event.originalToken,
+      unit: event.unit, byteCount: event.byteCount, recordedTime: event.recordedTime,
+      timestampOrigin: event.timestampOrigin, sourceLink: event.sourceLink,
+      qualityFlags: event.qualityFlags || []
+    } : null;
+  } else {
+    payload.eventIds = model.events.map(row => row.id);
+    payload.eventCount = model.events.length;
+  }
+  return payload;
+}
+globalThis.GaugeLinkReplay = { initialPlayback, visibleBounds, selectPlayback, advancePlayback, togglePlay, zoomPlayback, projectSelection, sourceKind, compareSources, indicatedApplicability, evidenceExport };

@@ -40,18 +40,24 @@ self-contained output links retained host-receipt timing, original byte chunks,
 decoded readings and completed analysis only where those links can be established;
 ambiguous byte-to-reading spans are explicitly marked unresolved. It is a local
 inspection projection, not another evidence store or electrical/wire simulation.
-The current page is a neutral functional test shell. Its data, replay, selection,
-and component contracts are independent of the later visual design; see
-[the visualizer foundation](VISUALIZER_FOUNDATION.md).
+The current page is a neutral functional workspace. Its data, replay, selection,
+journeys, and component contracts are independent of the later visual design; see
+[the visualizer foundation](VISUALIZER_FOUNDATION.md) and
+[the design handoff](VISUALIZER_DESIGN_HANDOFF.md). Figma frames are not
+established and are not required to finish these journeys.
 
-The four deterministic UI demonstrations do not require NCP and remain unmistakably
-synthetic:
+The deterministic UI demonstrations do not require NCP and remain unmistakably
+synthetic. `--workspace` opens every source in one page:
 
 ```sh
+python -m gaugelink station visualize --workspace --output workspace.html
 python -m gaugelink station visualize --demo-scenario normal --output normal.html
 python -m gaugelink station visualize --demo-scenario malformed --output malformed.html
 python -m gaugelink station visualize --demo-scenario interrupted --output interrupted.html
 python -m gaugelink station visualize --demo-scenario empty --output empty.html
+python -m gaugelink station visualize --demo-scenario recovered --output recovered.html
+python -m gaugelink station visualize --demo-scenario stale --output stale.html
+python -m gaugelink station visualize --demo-scenario out-of-range --output out-of-range.html
 ```
 
 Playback timing is illustrative and separate from recorded host receipt ticks.
