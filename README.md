@@ -1,4 +1,4 @@
-# Notations GaugeLink
+# Digital Metrology Interface
 
 Read-only instrument acquisition and retained measurement context.
 
